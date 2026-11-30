@@ -127,7 +127,7 @@ export default function ProfilePage() {
                     </Link>
                   </div>
                 )}
-                {saved.length > 0 && <SavedGrid materials={saved} />}
+                {saved.length > 0 && <SavedGrid materials={saved} onRemove={favorites.remove} />}
               </>
             )}
           </div>
@@ -145,7 +145,7 @@ export default function ProfilePage() {
               </Link>
             </div>
 
-            <SavedGrid materials={saved.slice(0, 3)} />
+            <SavedGrid materials={saved.slice(0, 3)} onRemove={favorites.remove} />
           </section>
         )}
       </div>
@@ -153,12 +153,18 @@ export default function ProfilePage() {
   )
 }
 
-/** Bookmarked materials, as the same cards the home page uses. */
-function SavedGrid({ materials }: { materials: MaterialResponse[] }) {
+/** Bookmarked materials, as the same cards the home page uses. Un-bookmarking one takes it off the list. */
+function SavedGrid({ materials, onRemove }: { materials: MaterialResponse[]; onRemove: (id: number) => void }) {
   return (
     <div className="grid gap-x-space-lg gap-y-space-xl pt-space-sm sm:grid-cols-2 xl:grid-cols-3">
       {materials.map((material, index) => (
-        <MaterialCard key={material.id} material={material} index={index} saved />
+        <MaterialCard
+          key={material.id}
+          material={material}
+          index={index}
+          saved
+          onSavedChange={(saved) => !saved && onRemove(material.id)}
+        />
       ))}
     </div>
   )

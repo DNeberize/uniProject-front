@@ -33,7 +33,13 @@ export default function FavoritesPage() {
       {materials.length > 0 && (
         <div className="mt-space-xl grid gap-x-space-lg gap-y-space-xl sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {materials.map((material, index) => (
-            <MaterialCard key={material.id} material={material} index={index} saved />
+            <MaterialCard
+              key={material.id}
+              material={material}
+              index={index}
+              saved
+              onSavedChange={(saved) => !saved && favorites.remove(material.id)}
+            />
           ))}
         </div>
       )}

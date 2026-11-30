@@ -13,11 +13,11 @@ const TILTS = ['-rotate-[0.6deg]', 'rotate-[0.5deg]', 'rotate-[0.3deg]', '-rotat
 type MaterialCardProps = {
   material: MaterialResponse
   index?: number
-  /** Whether the current user has it bookmarked (true in favorites lists) */
   saved?: boolean
+  onSavedChange?: (saved: boolean) => void
 }
 
-export default function MaterialCard({ material, index = 0, saved = false }: MaterialCardProps) {
+export default function MaterialCard({ material, index = 0, saved = material.isMyFavorite ?? false, onSavedChange }: MaterialCardProps) {
   return (
     <article
       className={`sheet rise group flex flex-col p-space-lg pt-space-xl transition-[rotate,translate] duration-300 hover:-translate-y-1 hover:rotate-0 ${TILTS[index % TILTS.length]}`}
@@ -27,7 +27,7 @@ export default function MaterialCard({ material, index = 0, saved = false }: Mat
         variant={index % 2 ? 'striped' : 'plain'}
         className={`-top-3 left-1/2 w-20 -translate-x-1/2 ${index % 2 ? 'rotate-3' : '-rotate-2'}`}
       />
-      <BookmarkButton initialSaved={saved} />
+      <BookmarkButton materialId={material.id} initialSaved={saved} onChange={onSavedChange} />
 
       <p className="truncate pr-7 font-code text-code-sm text-pen">{material.subjectName}</p>
 

@@ -31,6 +31,7 @@ export interface MaterialResponse {
   likesCount: number
   /** Missing when nobody is signed in */
   isLikedByCurrentUser?: boolean
+  isMyFavorite?: boolean
   tags: string[]
   createdAt: string
 }
@@ -96,6 +97,9 @@ export const getFavorites = (userId: string, init?: RequestInit) =>
 
 /** POST /materials/{id}/like: toggles the current user's like (adds it, or removes it if already there) */
 export const toggleLike = (materialId: number) => apiSend(`/materials/${materialId}/like`, { method: 'POST' })
+
+/** POST /materials/{id}/favorite: toggles the material in the current user's favorites (adds it, or removes it if already there) */
+export const toggleFavorite = (materialId: number) => apiSend(`/materials/${materialId}/favorite`, { method: 'POST' })
 
 export const uploaderName = (user: UserSummary) => `${user.firstName} ${user.lastName}`.trim() || user.email
 

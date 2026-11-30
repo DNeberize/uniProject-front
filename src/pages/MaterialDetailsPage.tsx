@@ -80,7 +80,7 @@ export default function MaterialDetailsPage() {
         <div className="mt-space-lg grid min-w-0 grid-cols-[minmax(0,1fr)] gap-space-xl">
           <Sheet className="relative px-space-lg pb-space-lg pt-space-xl sm:px-space-xl">
             <Tape className="-top-3 left-1/2 w-24 -translate-x-1/2 -rotate-1" />
-            <BookmarkButton />
+            <BookmarkButton materialId={material.id} initialSaved={material.isMyFavorite} />
 
             {/* Right padding keeps the like button clear of the bookmark ribbon */}
             <div className="flex flex-wrap items-center justify-between gap-space-sm pr-8 sm:pr-4">
