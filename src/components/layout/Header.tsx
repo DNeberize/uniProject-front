@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink } from 'react-router'
+import { hasRole } from '../../auth/roles.ts'
+import { useCurrentUser } from '../../auth/useCurrentUser.ts'
 import { LOGO } from '../../config/logo.ts'
 import { HEADER_NAV, ROUTES } from '../../config/routes.ts'
 import MenuIcon from './MenuIcon.tsx'
@@ -19,6 +21,8 @@ const navLabel = (label: string, isActive: boolean) =>
 
 export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false)
+  const { user } = useCurrentUser()
+  const nav = HEADER_NAV.filter((item) => !item.roles || hasRole(user, item.roles))
 
   // Escape closes the mobile menu
   useEffect(() => {
@@ -56,8 +60,8 @@ export default function Header() {
           </Link>
 
           <nav className="hidden items-center gap-space-xs xl:flex">
-            {HEADER_NAV.map((item) => (
-              <NavLink key={item.to} to={item.to} end className={navLinkClass}>
+            {nav.map((item) => (
+              <NavLink key={item.to} to={item.to} end={item.to === ROUTES.home} className={navLinkClass}>
                 {({ isActive }) => navLabel(item.label, isActive)}
               </NavLink>
             ))}
@@ -100,11 +104,11 @@ export default function Header() {
               menuOpen ? 'translate-y-0 opacity-100' : '-translate-y-3 opacity-0'
             }`}
           >
-            {HEADER_NAV.map((item) => (
+            {nav.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
-                end
+                end={item.to === ROUTES.home}
                 className={navLinkClass}
                 onClick={() => setMenuOpen(false)}
               >

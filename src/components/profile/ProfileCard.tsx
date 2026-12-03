@@ -1,15 +1,8 @@
-import type { UserRole } from '../../api/user.ts'
+import { ROLE_LABELS } from '../../auth/roles.ts'
 import { useCurrentUser } from '../../auth/useCurrentUser.ts'
 import { MOCK_PROFILE_DETAILS } from '../../mocks/profile.ts'
 import Tape from '../notebook/Tape.tsx'
 import AvatarUpload from './AvatarUpload.tsx'
-
-// Same labels as the header's UserMenu
-const ROLE_LABELS: Record<UserRole, string> = {
-  USER: 'სტუდენტი',
-  MODERATOR: 'მოდერატორი',
-  ADMIN: 'ადმინისტრატორი',
-}
 
 const dateFormat = new Intl.DateTimeFormat('ka-GE', { day: 'numeric', month: 'short', year: 'numeric' })
 

@@ -1,14 +1,8 @@
 import { Link } from 'react-router'
-import type { UserRole } from '../../api/user.ts'
+import { ROLE_LABELS } from '../../auth/roles.ts'
 import { useCurrentUser } from '../../auth/useCurrentUser.ts'
 import { ROUTES } from '../../config/routes.ts'
 import UserAvatar from '../UserAvatar.tsx'
-
-const ROLE_LABELS: Record<UserRole, string> = {
-  USER: 'სტუდენტი',
-  MODERATOR: 'მოდერატორი',
-  ADMIN: 'ადმინისტრატორი',
-}
 
 export default function UserMenu() {
   const { status, user } = useCurrentUser()

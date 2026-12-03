@@ -2,9 +2,15 @@ import { useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
 import { getMaterial, uploaderName, type MaterialResponse } from '../api/materials.ts'
 import { useApi } from '../api/useApi.ts'
+import { ADMIN_ROLES, hasRole } from '../auth/roles.ts'
+import { useCurrentUser } from '../auth/useCurrentUser.ts'
+import CommentSection from '../components/comments/CommentSection.tsx'
 import BookmarkButton from '../components/materials/BookmarkButton.tsx'
+import DownloadButton from '../components/materials/DownloadButton.tsx'
+import type { MaterialEdit } from '../components/materials/EditMaterialModal.tsx'
+import FilePreview from '../components/materials/FilePreview.tsx'
 import LikeButton from '../components/materials/LikeButton.tsx'
-import PdfPages from '../components/materials/PdfPages.tsx'
+import MaterialAdminActions from '../components/materials/MaterialAdminActions.tsx'
 import UserAvatar from '../components/UserAvatar.tsx'
 import { dateFormat } from '../utils/format.ts'
 import { Arrow, Check, Underline } from '../components/notebook/Doodles.tsx'
@@ -12,6 +18,7 @@ import Sheet from '../components/notebook/Sheet.tsx'
 import StickyNote from '../components/notebook/StickyNote.tsx'
 import Tape from '../components/notebook/Tape.tsx'
 import { ROUTES } from '../config/routes.ts'
+import { SHOW_DETAILS_MOCKS } from '../mocks/comments.ts'
 import NotFoundPage from './NotFoundPage.tsx'
 
 // Tag chips cycle through soft marker colours, like in the Stitch design
@@ -21,8 +28,6 @@ const TAG_COLORS = [
   'border-status-approved-border bg-status-approved-bg text-status-approved',
   'border-primary/30 bg-primary-container text-on-primary-container',
 ]
-
-const fileExtension = (url: string) => new URL(url, window.location.href).pathname.split('.').pop()?.toLowerCase() ?? ''
 
 type FileLink = { state: 'ok'; url: string } | { state: 'broken' } | { state: 'expired' }
 
@@ -48,13 +53,17 @@ export default function MaterialDetailsPage() {
   const { id } = useParams()
   const passed = (useLocation().state as { material?: MaterialResponse } | null)?.material
   const materialId = Number(id)
+  const { user } = useCurrentUser()
+  const canManage = SHOW_DETAILS_MOCKS && hasRole(user, ADMIN_ROLES)
+  const [edited, setEdited] = useState<{ id: number; edit: MaterialEdit }>()
 
   const loaded = useApi((signal) => getMaterial(materialId, { signal }), [materialId])
 
   if (!Number.isInteger(materialId) || (loaded.status === 'ready' && !loaded.data)) return <NotFoundPage />
 
   const fetched = loaded.data?.id === materialId ? loaded.data : undefined
-  const material = fetched ?? (passed?.id === materialId ? passed : undefined)
+  const saved = fetched ?? (passed?.id === materialId ? passed : undefined)
+  const material = saved && edited?.id === materialId ? { ...saved, ...edited.edit } : saved
   const fileLink = fetched && checkFileLink(fetched.fileUrl)
   const fileUrl = fileLink?.state === 'ok' ? fileLink.url : undefined
 
@@ -129,17 +138,20 @@ export default function MaterialDetailsPage() {
               </ul>
             )}
 
-            {fileUrl ? (
-              <DownloadButton fileUrl={fileUrl} title={material.title} />
-            ) : (
-              <span
-                aria-disabled="true"
-                className={`mt-space-lg inline-flex h-12 ${fileLink ? 'cursor-not-allowed' : 'cursor-wait'} items-center gap-space-sm rounded bg-primary/50 px-space-lg font-label text-[15px] font-semibold text-on-primary`}
-              >
-                <span className="material-symbols-outlined text-[20px]">download</span>
-                გადმოწერა
-              </span>
-            )}
+            <div className="mt-space-lg flex flex-wrap items-center justify-between gap-space-md">
+              {fileUrl ? (
+                <DownloadButton fileUrl={fileUrl} title={material.title} />
+              ) : (
+                <span
+                  aria-disabled="true"
+                  className={`inline-flex h-12 ${fileLink ? 'cursor-not-allowed' : 'cursor-wait'} items-center gap-space-sm rounded bg-primary/50 px-space-lg font-label text-[15px] font-semibold text-on-primary`}
+                >
+                  <span className="material-symbols-outlined text-[20px]">download</span>
+                  გადმოწერა
+                </span>
+              )}
+              {canManage && <MaterialAdminActions material={material} onEdit={(edit) => setEdited({ id: materialId, edit })} />}
+            </div>
           </Sheet>
 
           {fileUrl ? (
@@ -149,119 +161,11 @@ export default function MaterialDetailsPage() {
           ) : loaded.status === 'loading' && (
             <div aria-busy="true" aria-label="იტვირთება…" className="sheet h-[50vh] animate-pulse bg-surface-container" />
           )}
+
+          {SHOW_DETAILS_MOCKS && <CommentSection key={material.id} />}
         </div>
       )}
     </section>
-  )
-}
-
-const downloadName = (title: string, fileUrl: string) => {
-  const extension = fileExtension(fileUrl)
-  const base = title.replace(/[\\/:*?"<>|]+/g, '_').trim() || 'material'
-  return extension ? `${base}.${extension}` : base
-}
-
-function DownloadButton({ fileUrl, title }: { fileUrl: string; title: string }) {
-  const [busy, setBusy] = useState(false)
-
-  async function download() {
-    setBusy(true)
-    try {
-      const response = await fetch(fileUrl)
-      if (!response.ok) throw new Error(`download failed with ${response.status}`)
-      const href = URL.createObjectURL(await response.blob())
-      const link = Object.assign(document.createElement('a'), { href, download: downloadName(title, fileUrl) })
-      document.body.append(link)
-      link.click()
-      link.remove()
-      setTimeout(() => URL.revokeObjectURL(href), 60_000)
-    } catch {
-      window.open(fileUrl, '_blank', 'noreferrer')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <button
-      type="button"
-      onClick={download}
-      disabled={busy}
-      aria-busy={busy}
-      className="btn-press mt-space-lg inline-flex h-12 items-center gap-space-sm rounded bg-primary px-space-lg font-label text-[15px] font-semibold text-on-primary hover:bg-[#c91f1f] disabled:cursor-wait disabled:opacity-70"
-    >
-      <span className={`material-symbols-outlined text-[20px] ${busy ? 'animate-bounce' : ''}`}>download</span>
-      {busy ? 'იტვირთება…' : 'გადმოწერა'}
-    </button>
-  )
-}
-
-const IMAGE_EXTENSIONS =['png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'bmp', 'svg']
-const TEXT_EXTENSIONS = ['txt', 'md', 'csv', 'log', 'json']
-
-type PreviewKind = 'pdf' | 'image' | 'text' | 'none'
-
-function previewKind(fileUrl: string): PreviewKind {
-  const extension = fileExtension(fileUrl)
-  if (extension === 'pdf') return 'pdf'
-  if (IMAGE_EXTENSIONS.includes(extension)) return 'image'
-  if (TEXT_EXTENSIONS.includes(extension)) return 'text'
-  return 'none'
-}
-
-const browserShowsPdf = () =>
-  navigator.pdfViewerEnabled !== false && !window.matchMedia('(pointer: coarse)').matches
-
-const FRAME_HEIGHT = 'h-[calc(100dvh-7rem)] min-h-[360px]'
-
-function PreviewBody({ title, fileUrl }: { title: string; fileUrl: string }) {
-  const [failed, setFailed] = useState(false)
-  const kind = previewKind(fileUrl)
-
-  if (kind === 'pdf' && !failed) {
-    if (!browserShowsPdf()) return <PdfPages url={fileUrl} className={FRAME_HEIGHT} onError={() => setFailed(true)} />
-
-    return (
-      <iframe
-        title={`პრევიუ: ${title}`}
-        src={`${fileUrl}#view=Fit&zoom=page-fit&navpanes=0`}
-        className={`block w-full rounded border border-outline bg-surface-container-low ${FRAME_HEIGHT}`}
-      />
-    )
-  }
-
-  if (kind === 'image' && !failed) {
-    return (
-      <img
-        src={fileUrl}
-        alt={title}
-        onError={() => setFailed(true)}
-        className="mx-auto block h-auto max-h-[calc(100dvh-7rem)] w-auto max-w-full rounded border border-outline bg-surface-container-low object-contain"
-      />
-    )
-  }
-
-  if (kind === 'text') {
-    return (
-      <iframe
-        title={`პრევიუ: ${title}`}
-        src={fileUrl}
-        className={`block w-full rounded border border-outline bg-white ${FRAME_HEIGHT}`}
-      />
-    )
-  }
-
-  return (
-    <div className="mx-auto flex max-w-sm flex-col items-center gap-space-sm rounded border border-dashed border-outline bg-surface-container-low px-space-md py-space-xl text-center">
-      <span className="material-symbols-outlined text-[40px] text-secondary">
-        {failed ? (kind === 'image' ? 'broken_image' : 'picture_as_pdf') : 'description'}
-      </span>
-      <p className="text-body-md text-on-surface-variant">
-        {failed
-          ? `${kind === 'image' ? 'სურათი' : 'ფაილი'} ვერ ჩაიტვირთა. სცადე გადმოწერა ან ახალ ფანჯარაში გახსნა.`
-          : 'ამ ფაილის პრევიუ ბრაუზერში არ ჩანს. გადმოწერე და ისე გახსენი.'}
-      </p>
-    </div>
   )
 }
 
@@ -285,7 +189,7 @@ function Preview({ material, fileUrl }: { material: MaterialResponse; fileUrl: s
       </div>
 
       <div className="mt-space-lg">
-        <PreviewBody key={fileUrl} title={material.title} fileUrl={fileUrl} />
+        <FilePreview key={fileUrl} title={material.title} fileUrl={fileUrl} />
       </div>
 
       <StickyNote title="📌 მინიშნება:" className="absolute -right-3 -top-6 hidden w-48 rotate-3 lg:block">

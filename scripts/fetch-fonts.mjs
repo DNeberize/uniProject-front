@@ -15,10 +15,11 @@ const TEXT_FONTS =
 
 // Icon font subset: only these icons are in the downloaded file (~6 KB instead of ~4 MB)
 const ICONS = [
-  'arrow_back', 'arrow_forward', 'attach_file', 'bookmark', 'broken_image', 'calendar_today', 'check',
-  'close', 'description', 'download', 'edit', 'favorite', 'ink_eraser', 'logout', 'mail', 'menu_book',
-  'more_vert', 'open_in_new', 'person', 'photo_camera', 'picture_as_pdf', 'progress_activity', 'search',
-  'upload', 'zoom_in', 'zoom_out',
+  'account_tree', 'add', 'arrow_back', 'arrow_forward', 'attach_file', 'bar_chart', 'block', 'bookmark',
+  'broken_image', 'calendar_today', 'check', 'close', 'delete', 'description', 'download', 'edit', 'favorite',
+  'folder', 'group', 'ink_eraser', 'lock_open', 'logout', 'mail', 'menu_book', 'more_vert', 'open_in_new',
+  'person', 'photo_camera', 'picture_as_pdf', 'progress_activity', 'search', 'sell', 'shield_person',
+  'upload', 'warning', 'zoom_in', 'zoom_out',
 ]
 const ICON_FONT = `https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=${[...ICONS].sort().join(',')}&display=block`
 
