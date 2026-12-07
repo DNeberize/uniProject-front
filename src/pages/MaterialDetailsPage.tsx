@@ -54,7 +54,7 @@ export default function MaterialDetailsPage() {
   const passed = (useLocation().state as { material?: MaterialResponse } | null)?.material
   const materialId = Number(id)
   const { user } = useCurrentUser()
-  const canModerate = SHOW_DETAILS_MOCKS && hasRole(user, MODERATOR_ROLES)
+  const canModerate = hasRole(user, MODERATOR_ROLES)
   const { deletedMaterials } = useAdminData()
 
   const loaded = useApi((signal) => getMaterial(materialId, { signal }), [materialId])
@@ -151,7 +151,7 @@ export default function MaterialDetailsPage() {
                 </span>
               )}
               <div className="flex flex-wrap items-center gap-1">
-                {SHOW_DETAILS_MOCKS && user && !isOwn && <ReportButton material={material} user={user} />}
+                {user && !isOwn && <ReportButton material={material} user={user} />}
                 {canModerate && (
                   <MaterialAdminActions material={material} />
                 )}
