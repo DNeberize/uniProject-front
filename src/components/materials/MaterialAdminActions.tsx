@@ -1,49 +1,39 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { uploaderName, type MaterialResponse } from '../../api/materials.ts'
+import { useActor } from '../../auth/useActor.ts'
 import { ROUTES } from '../../config/routes.ts'
+import { deleteMaterial } from '../../mocks/admin.ts'
 import Button from '../ui/Button.tsx'
 import ConfirmDeleteModal from '../ui/ConfirmDeleteModal.tsx'
-import EditMaterialModal, { type MaterialEdit } from './EditMaterialModal.tsx'
 
 type MaterialAdminActionsProps = {
   material: MaterialResponse
-  onEdit: (edit: MaterialEdit) => void
 }
 
-/** Edit and delete buttons an admin gets on any published material. Markup only: nothing is sent to the backend yet. */
-export default function MaterialAdminActions({ material, onEdit }: MaterialAdminActionsProps) {
+export default function MaterialAdminActions({ material }: MaterialAdminActionsProps) {
   const navigate = useNavigate()
-  const [modal, setModal] = useState<'edit' | 'delete'>()
-  const close = () => setModal(undefined)
+  const actor = useActor()
+  const [modal, setModal] = useState(false)
+  const close = () => setModal(false)
 
   return (
     <div className="flex gap-1">
-      <Button icon="edit" onClick={() => setModal('edit')}>
-        რედაქტირება
-      </Button>
-      <Button variant="danger" icon="delete" onClick={() => setModal('delete')}>
+      <Button variant="danger" icon="delete" onClick={() => setModal(true)}>
         წაშლა
       </Button>
 
-      {modal === 'edit' && (
-        <EditMaterialModal
-          material={material}
-          onClose={close}
-          onSave={(edit) => {
-            onEdit(edit)
-            close()
-          }}
-        />
-      )}
-      {modal === 'delete' && (
+      {modal && (
         <ConfirmDeleteModal
           title="მასალის წაშლა"
           name={material.title}
           detail={`ამტვირთავი: ${uploaderName(material.uploader)}`}
           warning="მასალა სამუდამოდ წაიშლება და სტუდენტები ვეღარ ნახავენ."
           onClose={close}
-          onConfirm={() => navigate(ROUTES.home)}
+          onConfirm={() => {
+            deleteMaterial(material, actor)
+            navigate(ROUTES.home)
+          }}
         />
       )}
     </div>

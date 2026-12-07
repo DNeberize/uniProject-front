@@ -10,12 +10,14 @@ export const ROUTES = {
   favorites: '/favorites',
   moderation: '/moderation',
   moderationReview: '/moderation/:id',
+  moderationReport: '/moderation/reports/:id',
   admin: '/admin',
   profile: '/profile',
 } as const
 
 export const materialPath = (id: string | number) => `/materials/${id}`
 export const moderationPath = (id: string | number) => `/moderation/${id}`
+export const reportPath = (materialId: string | number) => `/moderation/reports/${materialId}`
 
 /** Links shown in the header navigation. Those with `roles` are only for these roles. */
 export const HEADER_NAV: readonly { to: string; label: string; roles?: readonly UserRole[] }[] = [

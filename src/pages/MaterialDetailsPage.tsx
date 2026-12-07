@@ -1,23 +1,23 @@
-import { useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
-import { getMaterial, uploaderName, type MaterialResponse } from '../api/materials.ts'
+import { getMaterial, type MaterialResponse } from '../api/materials.ts'
 import { useApi } from '../api/useApi.ts'
-import { ADMIN_ROLES, hasRole } from '../auth/roles.ts'
+import { MODERATOR_ROLES, hasRole } from '../auth/roles.ts'
 import { useCurrentUser } from '../auth/useCurrentUser.ts'
 import CommentSection from '../components/comments/CommentSection.tsx'
 import BookmarkButton from '../components/materials/BookmarkButton.tsx'
 import DownloadButton from '../components/materials/DownloadButton.tsx'
-import type { MaterialEdit } from '../components/materials/EditMaterialModal.tsx'
 import FilePreview from '../components/materials/FilePreview.tsx'
 import LikeButton from '../components/materials/LikeButton.tsx'
 import MaterialAdminActions from '../components/materials/MaterialAdminActions.tsx'
-import UserAvatar from '../components/UserAvatar.tsx'
+import ReportButton from '../components/materials/ReportButton.tsx'
+import UserPopover from '../components/users/UserPopover.tsx'
 import { dateFormat } from '../utils/format.ts'
 import { Arrow, Check, Underline } from '../components/notebook/Doodles.tsx'
 import Sheet from '../components/notebook/Sheet.tsx'
 import StickyNote from '../components/notebook/StickyNote.tsx'
 import Tape from '../components/notebook/Tape.tsx'
 import { ROUTES } from '../config/routes.ts'
+import { useAdminData } from '../mocks/admin.ts'
 import { SHOW_DETAILS_MOCKS } from '../mocks/comments.ts'
 import NotFoundPage from './NotFoundPage.tsx'
 
@@ -54,18 +54,20 @@ export default function MaterialDetailsPage() {
   const passed = (useLocation().state as { material?: MaterialResponse } | null)?.material
   const materialId = Number(id)
   const { user } = useCurrentUser()
-  const canManage = SHOW_DETAILS_MOCKS && hasRole(user, ADMIN_ROLES)
-  const [edited, setEdited] = useState<{ id: number; edit: MaterialEdit }>()
+  const canModerate = SHOW_DETAILS_MOCKS && hasRole(user, MODERATOR_ROLES)
+  const { deletedMaterials } = useAdminData()
 
   const loaded = useApi((signal) => getMaterial(materialId, { signal }), [materialId])
 
-  if (!Number.isInteger(materialId) || (loaded.status === 'ready' && !loaded.data)) return <NotFoundPage />
+  if (!Number.isInteger(materialId) || (loaded.status === 'ready' && !loaded.data) || deletedMaterials.includes(materialId)) {
+    return <NotFoundPage />
+  }
 
   const fetched = loaded.data?.id === materialId ? loaded.data : undefined
-  const saved = fetched ?? (passed?.id === materialId ? passed : undefined)
-  const material = saved && edited?.id === materialId ? { ...saved, ...edited.edit } : saved
+  const material = fetched ?? (passed?.id === materialId ? passed : undefined)
   const fileLink = fetched && checkFileLink(fetched.fileUrl)
   const fileUrl = fileLink?.state === 'ok' ? fileLink.url : undefined
+  const isOwn = user !== undefined && material?.uploader.keycloakId === user.keycloakId
 
   return (
     <section className="py-space-xl">
@@ -118,9 +120,7 @@ export default function MaterialDetailsPage() {
 
             <div className="mt-space-lg flex flex-wrap items-center justify-between gap-space-sm border-t border-outline-variant pt-space-md">
               <div className="flex min-w-0 items-center gap-space-sm">
-                <UserAvatar user={material.uploader} />
-                <span className="truncate font-label text-label-md text-ink">{uploaderName(material.uploader)}</span>
-                <span className="hidden truncate font-code text-code-sm text-secondary sm:inline">({material.uploader.email})</span>
+                <UserPopover user={material.uploader} canBan={canModerate && !isOwn} />
               </div>
               <span className="flex items-center gap-1 text-body-md text-secondary">
                 <span className="material-symbols-outlined text-[18px]">calendar_today</span>
@@ -150,7 +150,12 @@ export default function MaterialDetailsPage() {
                   გადმოწერა
                 </span>
               )}
-              {canManage && <MaterialAdminActions material={material} onEdit={(edit) => setEdited({ id: materialId, edit })} />}
+              <div className="flex flex-wrap items-center gap-1">
+                {SHOW_DETAILS_MOCKS && user && !isOwn && <ReportButton material={material} user={user} />}
+                {canModerate && (
+                  <MaterialAdminActions material={material} />
+                )}
+              </div>
             </div>
           </Sheet>
 

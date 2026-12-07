@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from 'react'
+import type { ComponentProps } from 'react'
 
 const VARIANTS = {
   primary: 'btn-press bg-primary text-on-primary hover:bg-[#c91f1f]',
@@ -14,7 +14,7 @@ const SIZES = {
   md: 'min-h-11 px-[18px] text-body-md',
 }
 
-type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+type ButtonProps = ComponentProps<'button'> & {
   variant?: keyof typeof VARIANTS
   size?: keyof typeof SIZES
   icon?: string

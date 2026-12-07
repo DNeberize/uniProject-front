@@ -9,6 +9,10 @@ const ACTIONS: Record<LogAction, { label: string; className: string }> = {
   APPROVE: { label: 'დამტკიცება', className: 'border-status-approved-border bg-status-approved-bg text-status-approved' },
   REJECT: { label: 'უარყოფა', className: 'border-status-rejected-border bg-status-rejected-bg text-status-rejected' },
   ROLE_CHANGE: { label: 'როლის შეცვლა', className: 'border-pen/30 bg-pen/5 text-pen' },
+  DELETE: { label: 'წაშლა', className: 'border-status-rejected-border bg-status-rejected-bg text-status-rejected' },
+  REPORT_DISMISS: { label: 'საჩივრის დახურვა', className: 'border-status-approved-border bg-status-approved-bg text-status-approved' },
+  BAN: { label: 'დაბლოკვა', className: 'border-status-rejected-border bg-status-rejected-bg text-status-rejected' },
+  UNBAN: { label: 'განბლოკვა', className: 'border-pen/30 bg-pen/5 text-pen' },
 }
 
 const numberFormat = new Intl.NumberFormat('en-US')

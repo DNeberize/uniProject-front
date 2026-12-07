@@ -32,7 +32,36 @@ export type ManagedUser = {
 export type TaxonomySubject = { id: number; name: string; facultyId: number }
 export type TaxonomyItem = { id: number; name: string }
 
-export type LogAction = 'UPLOAD' | 'APPROVE' | 'REJECT' | 'ROLE_CHANGE'
+export type LogAction = 'UPLOAD' | 'APPROVE' | 'REJECT' | 'ROLE_CHANGE' | 'DELETE' | 'REPORT_DISMISS' | 'BAN' | 'UNBAN'
+
+export type ReportedMaterial = {
+  id: number
+  title: string
+  description?: string
+  fileUrl: string
+  subjectName: string
+  tags: string[]
+  createdAt: string
+  uploader: { id: string; name: string; email: string }
+}
+
+export type MaterialReport = {
+  id: number
+  material: ReportedMaterial
+  reporter: { name: string; email: string }
+  reason: string
+  comment?: string
+  createdAt: string
+}
+
+export type UserBan = {
+  email: string
+  name: string
+  until?: string
+  reason?: string
+  at: string
+  by: string
+}
 
 export type LogEntry = {
   id: number
@@ -56,6 +85,9 @@ type AdminState = {
   subjects: TaxonomySubject[]
   tags: TaxonomyItem[]
   log: LogEntry[]
+  reports: MaterialReport[]
+  bans: UserBan[]
+  deletedMaterials: number[]
   totals: { materials: number; users: number }
 }
 
@@ -80,6 +112,37 @@ const pendingMaterial = (
   tags,
   createdAt,
 })
+
+function report(
+  id: number,
+  materialId: number,
+  title: string,
+  uploader: string,
+  uploaderEmail: string,
+  subjectName: string,
+  reason: string,
+  comment: string | undefined,
+  reporter: string,
+  reporterEmail: string,
+  createdAt: string,
+): MaterialReport {
+  return {
+    id,
+    material: {
+      id: materialId,
+      title,
+      fileUrl: sampleFile,
+      subjectName,
+      tags: ['კონსპექტი'],
+      createdAt: '2026-02-10T10:00:00+04:00',
+      uploader: { id: `${uploaderEmail}-20251001`, name: uploader, email: `${uploaderEmail}@sangu.edu.ge` },
+    },
+    reporter: { name: reporter, email: `${reporterEmail}@sangu.edu.ge` },
+    reason,
+    comment,
+    createdAt,
+  }
+}
 
 const IT = 'ინფორმატიკა და IT'
 const BUSINESS = 'ბიზნესი და მართვა'
@@ -140,6 +203,13 @@ let state: AdminState = {
     { id: 4, at: '2026-02-24T11:15:00+04:00', actor: 'm.nadiradze@sangu.edu.ge', actorRole: 'USER', action: 'UPLOAD', target: 'კალკულუსი I - ფორმულების კრებული' },
     { id: 5, at: '2026-02-23T17:20:00+04:00', actor: 'a.lomidze@sangu.edu.ge', actorRole: 'ADMIN', action: 'ROLE_CHANGE', target: 'l.beridze@sangu.edu.ge', detail: 'სტუდენტი → მოდერატორი' },
   ],
+  reports: [
+    report(301, 9001, 'ფიზიკა I - ლაბორატორიული სამუშაოები', 'ლაშა წერეთელი', 'l.tsereteli', 'ფიზიკა I', 'საავტორო უფლებების დარღვევა', 'ეს ჩემი ნამუშევარია, ნებართვის გარეშე ატვირთა.', 'ნინო გაბუნია', 'n.gabunia', '2026-02-24T13:10:00+04:00'),
+    report(302, 9001, 'ფიზიკა I - ლაბორატორიული სამუშაოები', 'ლაშა წერეთელი', 'l.tsereteli', 'ფიზიკა I', 'შეუსაბამო შინაარსი', undefined, 'მარიამ გელოვანი', 'm.gelovani', '2026-02-24T14:02:00+04:00'),
+    report(303, 9002, 'მაკროეკონომიკა - ფინალურის კითხვები', 'გიორგი ბერიძე', 'g.beridze', 'მაკროეკონომიკა', 'ფაილი არ იხსნება ან დაზიანებულია', 'მეორე გვერდიდან ცარიელია.', 'დავით კვარაცხელია', 'd.kvaratskhelia', '2026-02-23T19:45:00+04:00'),
+  ],
+  bans: [],
+  deletedMaterials: [],
   totals: { materials: 1248, users: 850 },
 }
 
@@ -178,6 +248,53 @@ export const approveMaterial = (id: number, actor: Actor) =>
 
 export const rejectMaterial = (id: number, reason: string, actor: Actor) =>
   decide(id, (material) => withLog(actor, 'REJECT', material.title, `მიზეზი: ${reason}`))
+
+export function groupReports(reports: MaterialReport[]) {
+  const groups = new Map<number, { material: ReportedMaterial; reports: MaterialReport[] }>()
+  for (const item of reports) {
+    const group = groups.get(item.material.id) ?? { material: item.material, reports: [] }
+    group.reports.push(item)
+    groups.set(item.material.id, group)
+  }
+  const latest = (group: { reports: MaterialReport[] }) => Math.max(...group.reports.map((item) => Date.parse(item.createdAt)))
+  return [...groups.values()].sort((a, b) => latest(b) - latest(a))
+}
+
+export const reportMaterial = (report: Omit<MaterialReport, 'id' | 'createdAt'>) =>
+  update({ reports: [{ ...report, id: nextId(), createdAt: new Date().toISOString() }, ...state.reports] })
+
+export const dismissReports = (material: ReportedMaterial, actor: Actor) =>
+  update({
+    reports: state.reports.filter((item) => item.material.id !== material.id),
+    log: withLog(actor, 'REPORT_DISMISS', material.title),
+  })
+
+export const deleteMaterial = (material: { id: number; title: string }, actor: Actor, reason?: string) =>
+  update({
+    reports: state.reports.filter((item) => item.material.id !== material.id),
+    deletedMaterials: [...state.deletedMaterials, material.id],
+    totals: { ...state.totals, materials: state.totals.materials - 1 },
+    log: withLog(actor, 'DELETE', material.title, reason && `მიზეზი: ${reason}`),
+  })
+
+export const banFor = (bans: UserBan[], email: string) =>
+  bans.find((ban) => ban.email === email && (!ban.until || Date.parse(ban.until) > Date.now()))
+
+export function banUser(target: { email: string; name: string }, days: number | undefined, reason: string | undefined, actor: Actor) {
+  const until = days === undefined ? undefined : new Date(Date.now() + days * 86_400_000).toISOString()
+  update({
+    bans: [...state.bans.filter((ban) => ban.email !== target.email), { ...target, until, reason, at: new Date().toISOString(), by: actor.email }],
+    users: state.users.map((item) => (item.email === target.email ? { ...item, blocked: true } : item)),
+    log: withLog(actor, 'BAN', target.email, [until ? `ვადა: ${days} დღე` : 'სამუდამოდ', reason && `მიზეზი: ${reason}`].filter(Boolean).join(', ')),
+  })
+}
+
+export const unbanUser = (email: string, actor: Actor) =>
+  update({
+    bans: state.bans.filter((ban) => ban.email !== email),
+    users: state.users.map((item) => (item.email === email ? { ...item, blocked: false } : item)),
+    log: withLog(actor, 'UNBAN', email),
+  })
 
 /* ---------- Users ---------- */
 
