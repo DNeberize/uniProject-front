@@ -96,6 +96,49 @@ export async function getMaterial(id: number, init?: RequestInit) {
 export const getFavorites = (userId: string, init?: RequestInit) =>
   apiFetch<MaterialResponse[]>(`/users/${encodeURIComponent(userId)}/favorites`, init)
 
+export type MaterialStatus = 'APPROVED' | 'PENDING' | 'REJECTED'
+
+/** One of the current user's uploads, with its moderation result */
+export interface MyUpload extends Omit<MaterialResponse, 'status'> {
+  status: MaterialStatus
+  reviewedAt?: string
+  /** Code of the moderator's reason (WRONG_SUBJECT, LOW_QUALITY, ...), only on rejected uploads */
+  rejectionReason?: string
+  /** The moderator's own explanation, if they wrote one */
+  rejectionComment?: string
+}
+
+export interface MyUploadsStats {
+  total: number
+  approved: number
+  pending: number
+  rejected: number
+}
+
+/** Uploads per page on the profile page */
+export const MY_UPLOADS_PAGE_SIZE = 10
+
+/** GET /user/my-uploads: the current user's uploads, newest first, optionally only one status, paged */
+export function getMyUploads({ status, page = 0 }: { status?: MaterialStatus; page?: number }, init?: RequestInit) {
+  const params = new URLSearchParams({ page: String(page), size: String(MY_UPLOADS_PAGE_SIZE), sort: 'createdAt,desc' })
+  if (status) params.set('status', status)
+  return apiFetch<Page<MyUpload>>(`/user/my-uploads?${params}`, init)
+}
+
+/** GET /user/my-uploads/stats: how many of the current user's uploads are in each status */
+export const getMyUploadsStats = (init?: RequestInit) => apiFetch<MyUploadsStats>('/user/my-uploads/stats', init)
+
+/** Georgian labels for the backend's rejection reason codes (same wording as the moderators' reject dialog) */
+const REJECTION_REASONS: Record<string, string> = {
+  WRONG_SUBJECT: 'არასწორი საგანი',
+  JUNK_SPAM: 'ნაგავი/სპამი',
+  DUPLICATE: 'დუბლიკატი',
+  LOW_QUALITY: 'დაბალი ხარისხი',
+  OTHER: 'სხვა',
+}
+
+export const rejectionReasonLabel = (code: string) => REJECTION_REASONS[code] ?? code
+
 /** POST /materials/{id}/like: toggles the current user's like (adds it, or removes it if already there) */
 export const toggleLike = (materialId: number) => apiSend(`/materials/${materialId}/like`, { method: 'POST' })
 
