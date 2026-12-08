@@ -45,9 +45,6 @@ function prefetchLandingData() {
 }
 prefetchLandingData()
 
-// Start loading the signed-in user now. Only the profile page waits for it before the first render: there
-// the profile card would otherwise grow from a skeleton and push the page down. Elsewhere the user only
-// fills the fixed header's chip, which moves nothing, so those pages paint without waiting on the API.
 const USER_WAIT_MS = 1500
 const PAGES_NEEDING_USER: string[] = [ROUTES.profile]
 const user = loadCurrentUser().catch(() => {}) // not signed in: the header shows that itself
