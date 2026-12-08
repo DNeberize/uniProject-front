@@ -1,10 +1,11 @@
 import StickyNote from '../notebook/StickyNote.tsx'
 
+/** Each count is undefined while it loads (or if it failed), and shows as a dash */
 type ProfileStatsProps = {
-  total: number
-  approved: number
-  pending: number
-  rejected: number
+  total?: number
+  approved?: number
+  pending?: number
+  rejected?: number
 }
 
 /** Upload counters as four small sticky notes. */
@@ -26,7 +27,7 @@ export default function ProfileStats({ total, approved, pending, rejected }: Pro
               {/* The corner mark is decoration: on very narrow phones the label needs its room */}
               <span aria-hidden="true" className="max-[380px]:hidden">{note.mark}</span>
             </p>
-            <p className="mt-1 font-headline text-[30px] font-bold leading-9">{note.value}</p>
+            <p className="mt-1 font-headline text-[30px] font-bold leading-9">{note.value ?? '–'}</p>
             {/* Full colour (no fade): small text needs 4.5:1 contrast on the yellow note */}
             <p className="text-body-sm">{note.caption}</p>
           </div>

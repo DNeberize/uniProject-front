@@ -1,10 +1,11 @@
-import type { MaterialStatus } from '../../mocks/profile.ts'
+import type { MaterialStatus } from '../../api/materials.ts'
 
 export type StatusFilterValue = MaterialStatus | 'ALL'
 
 type StatusFilterProps = {
   value: StatusFilterValue
-  counts: Record<StatusFilterValue, number>
+  /** Shown next to each label once known */
+  counts?: Record<StatusFilterValue, number>
   onChange: (value: StatusFilterValue) => void
 }
 
@@ -34,7 +35,8 @@ export default function StatusFilter({ value, counts, onChange }: StatusFilterPr
                 : 'border-outline bg-surface-container-low text-on-surface-variant hover:-rotate-1 hover:border-ink hover:text-ink'
             }`}
           >
-            {option.label} ({counts[option.value]})
+            {option.label}
+            {counts && ` (${counts[option.value]})`}
           </button>
         )
       })}

@@ -1,4 +1,4 @@
-import type { MaterialStatus } from '../../mocks/profile.ts'
+import type { MaterialStatus } from '../../api/materials.ts'
 
 const STATUS_STYLES: Record<MaterialStatus, { label: string; mark: string; className: string }> = {
   APPROVED: {

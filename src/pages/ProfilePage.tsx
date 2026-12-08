@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import type { MaterialResponse } from '../api/materials.ts'
+import { getMyUploads, getMyUploadsStats, type MaterialResponse } from '../api/materials.ts'
+import { useApi } from '../api/useApi.ts'
 import { useFavorites } from '../api/useFavorites.ts'
 import { ROUTES } from '../config/routes.ts'
 import PageContainer from '../components/layout/PageContainer.tsx'
 import MaterialCard from '../components/materials/MaterialCard.tsx'
 import MaterialGridSkeleton from '../components/materials/MaterialGridSkeleton.tsx'
+import Pagination from '../components/materials/Pagination.tsx'
 import StickyNote from '../components/notebook/StickyNote.tsx'
 import Tape from '../components/notebook/Tape.tsx'
 import MyMaterialRow from '../components/profile/MyMaterialRow.tsx'
@@ -13,26 +15,34 @@ import ProfileCard from '../components/profile/ProfileCard.tsx'
 import ProfileStats from '../components/profile/ProfileStats.tsx'
 import ProfileTabs, { type ProfileTabId } from '../components/profile/ProfileTabs.tsx'
 import StatusFilter, { type StatusFilterValue } from '../components/profile/StatusFilter.tsx'
-import { MOCK_MY_MATERIALS, MOCK_PROFILE_DETAILS } from '../mocks/profile.ts'
-
-const countByStatus = (status: StatusFilterValue) =>
-  status === 'ALL' ? MOCK_MY_MATERIALS.length : MOCK_MY_MATERIALS.filter((m) => m.status === status).length
-
-const COUNTS: Record<StatusFilterValue, number> = {
-  ALL: countByStatus('ALL'),
-  APPROVED: countByStatus('APPROVED'),
-  PENDING: countByStatus('PENDING'),
-  REJECTED: countByStatus('REJECTED'),
-}
+import { MOCK_PROFILE_DETAILS } from '../mocks/profile.ts'
 
 export default function ProfilePage() {
   const [tab, setTab] = useState<ProfileTabId>('uploads')
   const [filter, setFilter] = useState<StatusFilterValue>('ALL')
+  const [page, setPage] = useState(0)
+
+  const stats = useApi((signal) => getMyUploadsStats({ signal }), [])
+  const counts: Record<StatusFilterValue, number> | undefined = stats.data && {
+    ALL: stats.data.total,
+    APPROVED: stats.data.approved,
+    PENDING: stats.data.pending,
+    REJECTED: stats.data.rejected,
+  }
+
+  // The backend filters by status and pages; a new filter starts again from the first page
+  const uploads = useApi(
+    (signal) => getMyUploads({ status: filter === 'ALL' ? undefined : filter, page }, { signal }),
+    [filter, page],
+  )
+  const materials = uploads.data?.content ?? []
+  const chooseFilter = (value: StatusFilterValue) => {
+    setFilter(value)
+    setPage(0)
+  }
 
   const favorites = useFavorites()
   const saved = favorites.data ?? []
-
-  const materials = filter === 'ALL' ? MOCK_MY_MATERIALS : MOCK_MY_MATERIALS.filter((m) => m.status === filter)
 
   return (
     <PageContainer title="ჩემი პროფილი">
@@ -54,10 +64,10 @@ export default function ProfilePage() {
           </div>
           <div className="lg:col-span-5">
             <ProfileStats
-              total={COUNTS.ALL}
-              approved={COUNTS.APPROVED}
-              pending={COUNTS.PENDING}
-              rejected={COUNTS.REJECTED}
+              total={stats.data?.total}
+              approved={stats.data?.approved}
+              pending={stats.data?.pending}
+              rejected={stats.data?.rejected}
             />
           </div>
         </div>
@@ -67,7 +77,7 @@ export default function ProfilePage() {
             active={tab}
             onChange={setTab}
             tabs={[
-              { id: 'uploads', label: 'ჩემი ატვირთვები', shortLabel: 'ატვირთვები', icon: 'upload', count: COUNTS.ALL },
+              { id: 'uploads', label: 'ჩემი ატვირთვები', shortLabel: 'ატვირთვები', icon: 'upload', count: stats.data?.total },
               { id: 'saved', label: 'შენახული მასალები', shortLabel: 'შენახული', icon: 'bookmark', count: favorites.data?.length },
             ]}
           />
@@ -81,20 +91,32 @@ export default function ProfilePage() {
             {tab === 'uploads' && (
               <>
                 <div className="mb-space-md flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant pb-space-md">
-                  <StatusFilter value={filter} counts={COUNTS} onChange={setFilter} />
+                  <StatusFilter value={filter} counts={counts} onChange={chooseFilter} />
                   <Link to={ROUTES.upload} className="pen-link font-label text-label-md text-primary">
                     + ახალი მასალის ატვირთვა
                   </Link>
                 </div>
 
-                {materials.length > 0 ? (
-                  <ul className="divide-y divide-outline-variant">
+                {uploads.status === 'error' && (
+                  <p className="py-space-xl text-center font-hand text-[22px] text-secondary">ატვირთვები ვერ ჩაიტვირთა</p>
+                )}
+                {uploads.status === 'loading' && !uploads.data && (
+                  <p className="py-space-xl text-center font-hand text-[22px] text-secondary">იტვირთება...</p>
+                )}
+                {uploads.status === 'ready' && materials.length === 0 && (
+                  <p className="py-space-xl text-center font-hand text-[22px] text-secondary">
+                    {filter === 'ALL' ? 'ჯერ არაფერი აგიტვირთავს' : 'ამ ფილტრით მასალა არ მოიძებნა'}
+                  </p>
+                )}
+                {materials.length > 0 && uploads.status !== 'error' && (
+                  <ul className={`divide-y divide-outline-variant transition-opacity ${uploads.status === 'loading' ? 'opacity-50' : ''}`}>
                     {materials.map((material) => (
                       <MyMaterialRow key={material.id} material={material} />
                     ))}
                   </ul>
-                ) : (
-                  <p className="py-space-xl text-center font-hand text-[22px] text-secondary">ამ ფილტრით მასალა არ მოიძებნა</p>
+                )}
+                {uploads.data && uploads.data.totalPages > 1 && (
+                  <Pagination page={page} totalPages={uploads.data.totalPages} onChange={setPage} />
                 )}
 
                 <StickyNote className="mx-auto mt-space-xl max-w-2xl -rotate-1">
