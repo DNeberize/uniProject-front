@@ -1,69 +1,60 @@
 import { useState } from 'react'
-import ChoiceChips from '../ui/ChoiceChips.tsx'
+import { getReportReasons, reportMaterial } from '../../api/moderation.ts'
+import { useAction } from '../../api/useAction.ts'
+import { useApi } from '../../api/useApi.ts'
 import Field from '../ui/Field.tsx'
 import { textareaClass } from '../ui/fieldClass.ts'
 import Modal from '../ui/Modal.tsx'
 import ModalTarget from '../ui/ModalTarget.tsx'
-
-const REPORT_REASONS = [
-  'საავტორო უფლებების დარღვევა',
-  'შეუსაბამო შინაარსი',
-  'სპამი ან რეკლამა',
-  'არასწორი საგანი',
-  'ფაილი არ იხსნება ან დაზიანებულია',
-  'სხვა',
-]
-
-const OTHER = 'სხვა'
+import ReasonPicker from '../ui/ReasonPicker.tsx'
 
 type ReportModalProps = {
+  materialId: number
   title: string
   detail?: string
-  onReport: (reason: string, comment?: string) => void
+  onReported: () => void
   onClose: () => void
 }
 
-export default function ReportModal({ title, detail, onReport, onClose }: ReportModalProps) {
+export default function ReportModal({ materialId, title, detail, onReported, onClose }: ReportModalProps) {
+  const reasons = useApi((signal) => getReportReasons({ signal }), [])
+  const { busy, error, run } = useAction()
   const [reason, setReason] = useState('')
-  const [comment, setComment] = useState('')
-  const [error, setError] = useState<string>()
+  const [details, setDetails] = useState('')
+  const [invalid, setInvalid] = useState<string>()
 
   const submit = () => {
-    const text = comment.trim()
-    if (!reason) setError('აირჩიე მიზეზი.')
-    else if (reason === OTHER && !text) setError('დაწერე, რა არის პრობლემა.')
-    else onReport(reason, text || undefined)
+    const text = details.trim()
+    if (!reason) setInvalid('აირჩიე მიზეზი.')
+    else if (reason === 'OTHER' && !text) setInvalid('დაწერე, რა არის პრობლემა.')
+    else void run(() => reportMaterial(materialId, reason, text || undefined), onReported)
   }
 
   return (
-    <Modal title="მასალის დარეპორტება" icon="flag" action="გაგზავნა" actionIcon="send" onSubmit={submit} onClose={onClose}>
+    <Modal title="მასალის დარეპორტება" icon="flag" action="გაგზავნა" actionIcon="send" busy={busy} error={error} onSubmit={submit} onClose={onClose}>
       <ModalTarget title={title} detail={detail} />
 
-      <div role="group" aria-labelledby="report-reasons">
-        <p id="report-reasons" className="mb-space-sm font-label text-label-md font-semibold text-ink">
-          რა არის პრობლემა?
-        </p>
-        <ChoiceChips
-          options={REPORT_REASONS}
-          selected={[reason]}
-          onToggle={(option) => {
-            setReason(option === reason ? '' : option)
-            setError(undefined)
-          }}
-        />
-      </div>
+      <ReasonPicker
+        label="რა არის პრობლემა?"
+        reasons={reasons}
+        value={reason}
+        onChange={(code) => {
+          setReason(code)
+          setInvalid(undefined)
+        }}
+      />
 
-      <Field id="report-comment" label="დეტალები" optional={reason !== OTHER} error={error}>
+      <Field id="report-comment" label="დეტალები" optional={reason !== 'OTHER'} error={invalid}>
         <textarea
           id="report-comment"
           rows={4}
           maxLength={500}
-          value={comment}
-          aria-invalid={Boolean(error)}
-          aria-describedby={error ? 'report-comment-error' : 'report-comment-hint'}
+          value={details}
+          aria-invalid={Boolean(invalid)}
+          aria-describedby={invalid ? 'report-comment-error' : 'report-comment-hint'}
           onChange={(event) => {
-            setComment(event.target.value)
-            setError(undefined)
+            setDetails(event.target.value)
+            setInvalid(undefined)
           }}
           className={textareaClass}
         />

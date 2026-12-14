@@ -1,5 +1,9 @@
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { getMaterial, uploaderName } from '../api/materials.ts'
+import { removeMaterial } from '../api/moderation.ts'
+import { useAction } from '../api/useAction.ts'
+import { useApi } from '../api/useApi.ts'
 import { MODERATOR_ROLES } from '../auth/roles.ts'
 import { useActor } from '../auth/useActor.ts'
 import { useCurrentUser } from '../auth/useCurrentUser.ts'
@@ -15,7 +19,8 @@ import ConfirmDeleteModal from '../components/ui/ConfirmDeleteModal.tsx'
 import Modal from '../components/ui/Modal.tsx'
 import ModalTarget from '../components/ui/ModalTarget.tsx'
 import { materialPath, ROUTES } from '../config/routes.ts'
-import { deleteMaterial, dismissReports, groupReports, useAdminData } from '../mocks/admin.ts'
+import { dismissReports, materialDeleted, SHOW_REPORT_MOCKS, useAdminData } from '../mocks/admin.ts'
+import { checkFileLink } from '../utils/file.ts'
 import { dateFormat, timeFormat } from '../utils/format.ts'
 
 const REPORTS_TAB = `${ROUTES.moderation}?tab=reports`
@@ -30,15 +35,18 @@ export default function ReportReviewPage() {
 
 const dateTime = (iso: string) => `${dateFormat.format(new Date(iso))}, ${timeFormat.format(new Date(iso))}`
 
+/** A reported material: the material, its file, deleting and banning come from the API, the reports are still samples. */
 function ReportReview() {
   const { id } = useParams()
+  const materialId = Number(id)
   const { reports } = useAdminData()
   const { user } = useCurrentUser()
+  const loaded = useApi((signal) => getMaterial(materialId, { signal }), [materialId])
+  const { busy, error, run, clearError } = useAction()
   const actor = useActor()
   const navigate = useNavigate()
   const [modal, setModal] = useState<'delete' | 'dismiss'>()
 
-  const group = groupReports(reports).find((item) => item.material.id === Number(id))
   const backToList = () => navigate(REPORTS_TAB)
 
   const backLink = (
@@ -51,17 +59,38 @@ function ReportReview() {
     </Link>
   )
 
-  if (!group) {
+  if (loaded.status === 'loading') {
     return (
       <>
         {backLink}
-        <PageContainer title="საჩივარი სიაში აღარ არის" subtitle="შეიძლება ის უკვე განიხილეს ან ბმული არასწორია." />
+        <p aria-busy="true" className="min-h-dvh py-20 text-center font-hand text-[22px] text-secondary">იტვირთება...</p>
       </>
     )
   }
 
-  const { material } = group
-  const complaints = [...group.reports].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+  if (loaded.status === 'error') {
+    return (
+      <>
+        {backLink}
+        <PageContainer title="მასალა ვერ ჩაიტვირთა" subtitle="განაახლე გვერდი ან სცადე ცოტა ხანში." />
+      </>
+    )
+  }
+
+  const material = loaded.data
+  if (!material) {
+    return (
+      <>
+        {backLink}
+        <PageContainer title="მასალა ვერ მოიძებნა" subtitle="შეიძლება ის უკვე წაშალეს ან ბმული არასწორია." />
+      </>
+    )
+  }
+
+  const fileLink = checkFileLink(material.fileUrl)
+  const complaints = reports
+    .filter((item) => item.material.id === material.id)
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
   const reasons = [...new Set(complaints.map((item) => item.reason))]
 
   return (
@@ -75,8 +104,15 @@ function ReportReview() {
                 <h2 className="flex items-center gap-space-sm font-headline text-headline-md text-ink">
                   <span aria-hidden="true" className="material-symbols-outlined text-[24px] text-error">flag</span>
                   საჩივრები
-                  <span className="rounded bg-sticky px-2 py-0.5 font-code text-code-sm font-semibold text-on-sticky">{complaints.length}</span>
+                  <span className="rounded bg-sticky px-2 py-0.5 font-code text-code-sm font-semibold text-on-sticky">{SHOW_REPORT_MOCKS ? complaints.length : '…'}</span>
                 </h2>
+                {SHOW_REPORT_MOCKS ? (
+                  <p className="mt-space-md rounded border border-status-pending-border bg-status-pending-bg px-space-md py-2.5 text-body-md text-status-pending">
+                    ეს საჩივრები სანიმუშოა და მხოლოდ ლოკალურად ჩანს. მასალა ნამდვილია: წაშლა და დაბლოკვა რეალურად შესრულდება.
+                  </p>
+                ) : (
+                  <p className="mt-space-md text-on-surface-variant">საჩივრების დეტალები მალე დაემატება.</p>
+                )}
                 <ul className="mt-space-md grid gap-space-md">
                   {complaints.map((item) => (
                     <li key={item.id} className="rounded-lg border border-outline-variant border-l-4 border-l-error bg-surface-container-low px-space-md py-3">
@@ -113,7 +149,13 @@ function ReportReview() {
                     <span aria-hidden="true" className="material-symbols-outlined text-[16px]">open_in_new</span>
                   </Link>
                 </div>
-                <FilePreview key={material.fileUrl} title={material.title} fileUrl={material.fileUrl} />
+                {fileLink.state === 'ok' ? (
+                  <FilePreview key={fileLink.url} title={material.title} fileUrl={fileLink.url} />
+                ) : (
+                  <p className="rounded border border-dashed border-outline bg-surface-container-low px-space-md py-space-xl text-center text-on-surface-variant">
+                    {fileLink.state === 'expired' ? 'ფაილის ბმულს ვადა გაუვიდა. განაახლე გვერდი.' : 'ამ მასალის ფაილი ვერ მოიძებნა.'}
+                  </p>
+                )}
               </Sheet>
             </div>
 
@@ -125,15 +167,7 @@ function ReportReview() {
               <dl className="mt-5 divide-y divide-outline-variant border-t border-outline-variant">
                 <Detail label="ამტვირთავი">
                   <span className="mt-1 flex">
-                    <UserPopover
-                      user={{
-                        keycloakId: material.uploader.id,
-                        firstName: material.uploader.name.split(' ')[0],
-                        lastName: material.uploader.name.split(' ').slice(1).join(' '),
-                        email: material.uploader.email,
-                      }}
-                      canBan={material.uploader.email !== user?.email}
-                    />
+                    <UserPopover user={material.uploader} canBan={material.uploader.keycloakId !== user?.keycloakId} />
                   </span>
                 </Detail>
                 <Detail label="ატვირთვის თარიღი">
@@ -153,20 +187,24 @@ function ReportReview() {
                 )}
               </dl>
 
-              <DownloadButton
-                fileUrl={material.fileUrl}
-                title={material.title}
-                className="mt-space-sm min-h-11 w-full rounded-lg border border-outline bg-surface-container-lowest px-space-md text-body-md text-ink hover:border-ink"
-              />
+              {fileLink.state === 'ok' && (
+                <DownloadButton
+                  fileUrl={fileLink.url}
+                  title={material.title}
+                  className="mt-space-sm min-h-11 w-full rounded-lg border border-outline bg-surface-container-lowest px-space-md text-body-md text-ink hover:border-ink"
+                />
+              )}
 
               <div className="mt-space-lg grid gap-3.5 border-t-2 border-dashed border-outline pt-space-lg">
                 <p className="text-body-sm text-secondary">გადაწყვეტილება</p>
                 <Button variant="primary" icon="delete" onClick={() => setModal('delete')}>
                   მასალის წაშლა
                 </Button>
-                <Button variant="approve" icon="check" onClick={() => setModal('dismiss')}>
-                  მასალა რჩება, საჩივრის დახურვა
-                </Button>
+                {complaints.length > 0 && (
+                  <Button variant="approve" icon="check" onClick={() => setModal('dismiss')}>
+                    მასალა რჩება, საჩივრის დახურვა
+                  </Button>
+                )}
               </div>
             </Sheet>
           </div>
@@ -177,13 +215,23 @@ function ReportReview() {
         <ConfirmDeleteModal
           title="მასალის წაშლა"
           name={material.title}
-          detail={`ამტვირთავი: ${material.uploader.name}`}
+          detail={`ამტვირთავი: ${uploaderName(material.uploader)}`}
           warning="მასალა სამუდამოდ წაიშლება და მასზე ყველა საჩივარი დაიხურება."
-          onClose={() => setModal(undefined)}
-          onConfirm={() => {
-            deleteMaterial(material, actor, reasons.join(', '))
-            backToList()
+          busy={busy}
+          error={error}
+          onClose={() => {
+            setModal(undefined)
+            clearError()
           }}
+          onConfirm={() =>
+            void run(
+              () => removeMaterial(material.id),
+              () => {
+                materialDeleted(material, actor, reasons.join(', '))
+                backToList()
+              },
+            )
+          }
         />
       )}
 

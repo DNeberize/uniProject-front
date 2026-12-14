@@ -1,19 +1,25 @@
 import { Link } from 'react-router'
+import { uploaderName } from '../../api/materials.ts'
+import type { PendingMaterial } from '../../api/moderation.ts'
 import { moderationPath } from '../../config/routes.ts'
-import type { PendingMaterial } from '../../mocks/admin.ts'
+import { formatFileSize } from '../../utils/fileSize.ts'
 import { dateFormat, timeFormat } from '../../utils/format.ts'
 import StatusBadge from '../materials/StatusBadge.tsx'
 import Button from '../ui/Button.tsx'
 
 type PendingRowProps = {
   material: PendingMaterial
+  /** Another decision is being sent */
+  busy: boolean
   onApprove: () => void
   onReject: () => void
 }
 
 /** One pending upload: what it is, who sent it and when, and the three actions (view, approve, reject). */
-export default function PendingRow({ material, onApprove, onReject }: PendingRowProps) {
+export default function PendingRow({ material, busy, onApprove, onReject }: PendingRowProps) {
   const uploadedAt = new Date(material.createdAt)
+  const { format, sizeBytes } = material.fileMeta ?? {}
+  const file = [format?.toUpperCase(), sizeBytes && formatFileSize(sizeBytes)].filter(Boolean).join(' • ')
 
   return (
     <tr>
@@ -24,14 +30,12 @@ export default function PendingRow({ material, onApprove, onReject }: PendingRow
           </span>
           <div className="min-w-0">
             <p className="font-semibold text-ink">{material.title}</p>
-            <p className="text-body-sm text-secondary">
-              {material.fileType} • {material.fileSize}
-            </p>
+            {file && <p className="text-body-sm text-secondary">{file}</p>}
           </div>
         </div>
       </td>
       <td data-label="ამტვირთავი" className="xl:whitespace-nowrap">
-        {material.uploader.name}
+        {uploaderName(material.uploader)}
       </td>
       <td data-label="საგანი">{material.subjectName}</td>
       <td data-label="თარიღი" className="whitespace-nowrap">
@@ -52,10 +56,10 @@ export default function PendingRow({ material, onApprove, onReject }: PendingRow
           >
             ნახვა
           </Link>
-          <Button size="sm" variant="approve" aria-label={`დამტკიცება: ${material.title}`} onClick={onApprove}>
-            დამტკიცება
+          <Button size="sm" variant="approve" disabled={busy} aria-label={`დადასტურება: ${material.title}`} onClick={onApprove}>
+            დადასტურება
           </Button>
-          <Button size="sm" variant="primary" aria-label={`უარყოფა: ${material.title}`} onClick={onReject}>
+          <Button size="sm" variant="primary" disabled={busy} aria-label={`უარყოფა: ${material.title}`} onClick={onReject}>
             უარყოფა
           </Button>
         </div>

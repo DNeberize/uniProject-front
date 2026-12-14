@@ -1,7 +1,10 @@
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { approveMaterial, getPendingMaterial } from '../api/moderation.ts'
+import { useAction } from '../api/useAction.ts'
+import { useApi } from '../api/useApi.ts'
 import { MODERATOR_ROLES } from '../auth/roles.ts'
-import { useActor } from '../auth/useActor.ts'
+import { useCurrentUser } from '../auth/useCurrentUser.ts'
 import PageContainer from '../components/layout/PageContainer.tsx'
 import RequireRole from '../components/layout/RequireRole.tsx'
 import DownloadButton from '../components/materials/DownloadButton.tsx'
@@ -11,8 +14,9 @@ import RejectModal from '../components/moderation/RejectModal.tsx'
 import Sheet from '../components/notebook/Sheet.tsx'
 import Tape from '../components/notebook/Tape.tsx'
 import Button from '../components/ui/Button.tsx'
+import ErrorNote from '../components/ui/ErrorNote.tsx'
+import UserPopover from '../components/users/UserPopover.tsx'
 import { ROUTES } from '../config/routes.ts'
-import { approveMaterial, rejectMaterial, useAdminData } from '../mocks/admin.ts'
 import { dateFormat, timeFormat } from '../utils/format.ts'
 
 export default function ModerationReviewPage() {
@@ -26,12 +30,13 @@ export default function ModerationReviewPage() {
 /** A pending upload opened for checking: the file, its details and the decision. */
 function Review() {
   const { id } = useParams()
-  const { pending } = useAdminData()
-  const actor = useActor()
+  const materialId = Number(id)
+  const { user } = useCurrentUser()
+  const loaded = useApi((signal) => getPendingMaterial(materialId, { signal }), [materialId])
+  const { busy, error, run } = useAction()
   const navigate = useNavigate()
   const [rejecting, setRejecting] = useState(false)
 
-  const material = pending.find((item) => item.id === Number(id))
   const backToList = () => navigate(ROUTES.moderation)
 
   const backLink = (
@@ -44,6 +49,25 @@ function Review() {
     </Link>
   )
 
+  if (loaded.status === 'loading') {
+    return (
+      <>
+        {backLink}
+        <p aria-busy="true" className="min-h-dvh py-20 text-center font-hand text-[22px] text-secondary">იტვირთება...</p>
+      </>
+    )
+  }
+
+  if (loaded.status === 'error') {
+    return (
+      <>
+        {backLink}
+        <PageContainer title="მასალა ვერ ჩაიტვირთა" subtitle="განაახლე გვერდი ან სცადე ცოტა ხანში." />
+      </>
+    )
+  }
+
+  const material = loaded.data
   if (!material) {
     return (
       <>
@@ -63,7 +87,7 @@ function Review() {
           <div className="mt-space-xl grid max-w-[1240px] grid-cols-[minmax(0,1fr)] items-start gap-space-xl lg:grid-cols-[minmax(0,1fr)_340px]">
             <Sheet taped className="p-space-md pt-space-lg sm:p-7">
               <h2 className="mb-space-md font-headline text-headline-md text-ink">პრევიუ</h2>
-              <FilePreview key={material.fileUrl} title={material.title} fileUrl={material.fileUrl} />
+              <FilePreview key={material.downloadUrl} title={material.title} fileUrl={material.downloadUrl} />
             </Sheet>
 
             <Sheet className="p-space-lg pt-space-xl sm:p-7">
@@ -74,15 +98,16 @@ function Review() {
 
               <dl className="mt-5 divide-y divide-outline-variant border-t border-outline-variant">
                 <Detail label="ამტვირთავი">
-                  {material.uploader.name}
-                  <span className="block text-body-sm font-normal break-words text-secondary">{material.uploader.email}</span>
+                  <span className="mt-1 flex">
+                    <UserPopover user={material.uploader} canBan={material.uploader.keycloakId !== user?.keycloakId} />
+                  </span>
                 </Detail>
                 <Detail label="ატვირთვის თარიღი">
                   <time dateTime={material.createdAt}>
                     {dateFormat.format(uploadedAt)}, {timeFormat.format(uploadedAt)}
                   </time>
                 </Detail>
-                <Detail label="ფაკულტეტი">{material.facultyName}</Detail>
+                <Detail label="ფაკულტეტი">{material.faculty}</Detail>
                 <Detail label="საგანი">{material.subjectName}</Detail>
                 <Detail label="თაგები">
                   <span className="mt-1 flex flex-wrap gap-space-sm">
@@ -96,23 +121,22 @@ function Review() {
               </dl>
 
               <DownloadButton
-                fileUrl={material.fileUrl}
+                fileUrl={material.downloadUrl}
                 title={material.title}
                 className="mt-space-sm min-h-11 w-full rounded-lg border border-outline bg-surface-container-lowest px-space-md text-body-md text-ink hover:border-ink"
               />
 
               <div className="mt-space-lg grid gap-3.5 border-t-2 border-dashed border-outline pt-space-lg">
+                {error && <ErrorNote>{error}</ErrorNote>}
                 <Button
                   variant="approve"
                   icon="check"
-                  onClick={() => {
-                    approveMaterial(material.id, actor)
-                    backToList()
-                  }}
+                  disabled={busy}
+                  onClick={() => void run(() => approveMaterial(material.id), backToList)}
                 >
-                  დამტკიცება
+                  დადასტურება
                 </Button>
-                <Button variant="primary" icon="close" onClick={() => setRejecting(true)}>
+                <Button variant="primary" icon="close" disabled={busy} onClick={() => setRejecting(true)}>
                   უარყოფა
                 </Button>
               </div>
@@ -125,10 +149,7 @@ function Review() {
         <RejectModal
           material={material}
           onClose={() => setRejecting(false)}
-          onReject={(reason) => {
-            rejectMaterial(material.id, reason, actor)
-            backToList()
-          }}
+          onRejected={backToList}
         />
       )}
     </>

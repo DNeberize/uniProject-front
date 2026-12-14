@@ -1,6 +1,7 @@
 import { useId, useLayoutEffect, useRef, type FormEvent, type ReactNode } from 'react'
 import Tape from '../notebook/Tape.tsx'
 import Button from './Button.tsx'
+import ErrorNote from './ErrorNote.tsx'
 import IconButton from './IconButton.tsx'
 
 type ModalProps = {
@@ -9,6 +10,10 @@ type ModalProps = {
   /** Label of the main button, which submits the form */
   action: string
   actionIcon?: string
+  /** The action is running: the dialog stays open and can't be submitted again */
+  busy?: boolean
+  /** Why the action failed */
+  error?: string
   onSubmit: () => void
   onClose: () => void
   children: ReactNode
@@ -18,7 +23,7 @@ type ModalProps = {
  * Taped sheet over the dimmed page, with "cancel" and one main button. Render it only while it is open.
  * A native <dialog> traps focus, closes on Escape and gives focus back to the button that opened it.
  */
-export default function Modal({ title, icon, action, actionIcon, onSubmit, onClose, children }: ModalProps) {
+export default function Modal({ title, icon, action, actionIcon, busy = false, error, onSubmit, onClose, children }: ModalProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   const titleId = useId()
 
@@ -33,7 +38,11 @@ export default function Modal({ title, icon, action, actionIcon, onSubmit, onClo
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    onSubmit()
+    if (!busy) onSubmit()
+  }
+
+  const close = () => {
+    if (!busy) onClose()
   }
 
   return (
@@ -42,13 +51,13 @@ export default function Modal({ title, icon, action, actionIcon, onSubmit, onClo
       aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault()
-        onClose()
+        close()
       }}
       className="modal m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto bg-transparent p-0 text-ink backdrop:bg-ink/50"
     >
       <div
         className="grid min-h-full place-items-center px-space-md py-space-xl"
-        onMouseDown={(event) => event.target === event.currentTarget && onClose()}
+        onMouseDown={(event) => event.target === event.currentTarget && close()}
       >
         <form onSubmit={submit} noValidate className="sheet rise w-full max-w-[520px] px-5 pb-space-lg pt-space-lg sm:px-8 sm:pb-7 sm:pt-7">
           <Tape className="-top-3 left-6 -rotate-6" />
@@ -61,14 +70,17 @@ export default function Modal({ title, icon, action, actionIcon, onSubmit, onClo
               </span>
               {title}
             </h2>
-            <IconButton icon="close" label="დახურვა" onClick={onClose} />
+            <IconButton icon="close" label="დახურვა" onClick={close} />
           </div>
 
-          <div className="mt-5 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5">{children}</div>
+          <div className="mt-5 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5">
+            {children}
+            {error && <ErrorNote>{error}</ErrorNote>}
+          </div>
 
           <div className="mt-7 flex justify-end gap-3 border-t border-outline-variant pt-5 *:flex-1 sm:*:flex-none">
-            <Button onClick={onClose}>გაუქმება</Button>
-            <Button type="submit" variant="primary" icon={actionIcon}>
+            <Button disabled={busy} onClick={close}>გაუქმება</Button>
+            <Button type="submit" variant="primary" icon={actionIcon} disabled={busy} aria-busy={busy}>
               {action}
             </Button>
           </div>

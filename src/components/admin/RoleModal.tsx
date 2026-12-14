@@ -7,7 +7,7 @@ import ModalTarget from '../ui/ModalTarget.tsx'
 
 const ROLES: { role: UserRole; description: string }[] = [
   { role: 'USER', description: 'ძებნა, ატვირთვა, შეფასება და ჩამოტვირთვა' },
-  { role: 'MODERATOR', description: 'სტუდენტის უფლებები და ატვირთული მასალების დამტკიცება ან უარყოფა' },
+  { role: 'MODERATOR', description: 'სტუდენტის უფლებები და ატვირთული მასალების დადასტურება ან უარყოფა' },
   { role: 'ADMIN', description: 'მოდერატორის უფლებები და მომხმარებლების, კატეგორიებისა და მასალების მართვა' },
 ]
 

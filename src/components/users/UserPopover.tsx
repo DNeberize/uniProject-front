@@ -114,7 +114,7 @@ export default function UserPopover({ user, canBan, className = '' }: UserPopove
 
           {canBan && (
             <div className="mt-space-md border-t border-dashed border-outline pt-3">
-              <BanUserMenu user={{ email: user.email, name }} />
+              <BanUserMenu user={{ id: user.keycloakId, email: user.email, name }} />
             </div>
           )}
         </div>

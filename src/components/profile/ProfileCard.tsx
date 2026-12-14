@@ -6,7 +6,7 @@ import AvatarUpload from './AvatarUpload.tsx'
 
 const dateFormat = new Intl.DateTimeFormat('ka-GE', { day: 'numeric', month: 'short', year: 'numeric' })
 
-/** The signed-in user's details on a taped white sheet: avatar, name, role, email, faculty, join date. */
+/** The signed-in user's details on a taped white sheet: avatar, name, role, email, join date. */
 export default function ProfileCard() {
   const { status, user } = useCurrentUser()
 
@@ -56,12 +56,7 @@ export default function ProfileCard() {
                 <span className="truncate">{user.email}</span>
               </p>
 
-              {/* One fact per line, so long values (faculty names) never squeeze next to each other */}
               <dl className="mt-space-md grid gap-2.5 border-t border-dashed border-outline-variant pt-3.5 text-body-sm">
-                <div className="flex items-center justify-center gap-1.5 sm:justify-start">
-                  <dt className="shrink-0 whitespace-nowrap font-semibold text-secondary">🏫 ფაკულტეტი:</dt>
-                  <dd className="font-semibold text-ink">{MOCK_PROFILE_DETAILS.faculty}</dd>
-                </div>
                 <div className="flex items-center justify-center gap-1.5 sm:justify-start">
                   <dt className="shrink-0 whitespace-nowrap font-semibold text-secondary">📅 რეგისტრირებულია:</dt>
                   <dd className="font-semibold text-ink">
@@ -70,20 +65,6 @@ export default function ProfileCard() {
                 </div>
               </dl>
             </div>
-          </div>
-
-          {/* Spans the whole card (under the avatar too), so both fit side by side; wraps only when the card is narrow */}
-          <div className="mt-space-lg flex flex-wrap items-center justify-center gap-x-4 gap-y-3 border-t border-dashed border-outline-variant pt-space-md sm:justify-start">
-            <button
-              type="button"
-              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded border border-outline bg-surface-container-low px-3 py-1.5 font-label text-label-md text-on-surface transition-colors hover:border-ink hover:bg-surface-container"
-            >
-              <span className="material-symbols-outlined text-[15px] text-secondary">edit</span>
-              პროფილის რედაქტირება
-            </button>
-            <a href="#" className="shrink-0 whitespace-nowrap font-hand text-[18px] font-bold text-pen hover:underline">
-              სასწავლო ბარათის ნახვა →
-            </a>
           </div>
         </>
       )}

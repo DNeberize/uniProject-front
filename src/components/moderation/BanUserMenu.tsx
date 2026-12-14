@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { useActor } from '../../auth/useActor.ts'
-import { banFor, banUser, unbanUser, useAdminData } from '../../mocks/admin.ts'
+import { banUser, unbanUser, type BanDuration } from '../../api/moderation.ts'
+import { useAction } from '../../api/useAction.ts'
 import { dateFormat } from '../../utils/format.ts'
 import Button from '../ui/Button.tsx'
 import Field from '../ui/Field.tsx'
@@ -8,29 +8,37 @@ import { textareaClass } from '../ui/fieldClass.ts'
 import Modal from '../ui/Modal.tsx'
 import ModalTarget from '../ui/ModalTarget.tsx'
 
-const DURATIONS: { label: string; days?: number }[] = [
-  { label: '1 დღით', days: 1 },
-  { label: '7 დღით', days: 7 },
-  { label: '30 დღით', days: 30 },
-  { label: 'სამუდამოდ' },
+type Duration = { code: BanDuration; label: string; days?: number }
+
+const DURATIONS: Duration[] = [
+  { code: 'ONE_DAY', label: '1 დღით', days: 1 },
+  { code: 'SEVEN_DAYS', label: '7 დღით', days: 7 },
+  { code: 'THIRTY_DAYS', label: '30 დღით', days: 30 },
+  { code: 'PERMANENT', label: 'სამუდამოდ' },
 ]
 
+type Ban = { until?: number }
+
+/**
+ * Bans made since the page was loaded, by user id. The API can't tell whether someone is banned,
+ * so for everyone else the menu offers both banning and unbanning.
+ */
+const knownBans = new Map<string, Ban>()
+
 type BanUserMenuProps = {
-  user: { email: string; name: string }
+  user: { id: string; email: string; name: string }
   align?: 'left' | 'right'
 }
 
 export default function BanUserMenu({ user, align = 'left' }: BanUserMenuProps) {
-  const { bans } = useAdminData()
-  const actor = useActor()
+  const { busy, error, run, clearError } = useAction()
+  const [ban, setBan] = useState(() => knownBans.get(user.id))
   const [open, setOpen] = useState(false)
-  const [modal, setModal] = useState<{ kind: 'ban'; label: string; days?: number } | { kind: 'unban' }>()
+  const [modal, setModal] = useState<({ kind: 'ban' } & Duration) | { kind: 'unban' }>()
   const [reason, setReason] = useState('')
   const box = useRef<HTMLDivElement>(null)
   const toggle = useRef<HTMLButtonElement>(null)
   const menuId = useId()
-
-  const ban = banFor(bans, user.email)
 
   useEffect(() => {
     if (!open) return
@@ -54,6 +62,14 @@ export default function BanUserMenu({ user, align = 'left' }: BanUserMenuProps) 
   const close = () => {
     setModal(undefined)
     setReason('')
+    clearError()
+  }
+
+  const remember = (next: Ban | undefined) => {
+    if (next) knownBans.set(user.id, next)
+    else knownBans.delete(user.id)
+    setBan(next)
+    close()
   }
 
   return (
@@ -102,7 +118,7 @@ export default function BanUserMenu({ user, align = 'left' }: BanUserMenuProps) 
           <p className="px-3.5 pt-1.5 pb-1 font-label text-label-sm text-secondary">დაბლოკვის ვადა</p>
           {DURATIONS.map((option) => (
             <button
-              key={option.label}
+              key={option.code}
               type="button"
               role="menuitem"
               onClick={() => {
@@ -117,6 +133,18 @@ export default function BanUserMenu({ user, align = 'left' }: BanUserMenuProps) 
               {option.label}
             </button>
           ))}
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false)
+              setModal({ kind: 'unban' })
+            }}
+            className="mt-1 flex min-h-10 w-full cursor-pointer items-center gap-space-sm border-t border-outline-variant px-3.5 text-left font-label text-label-md text-tertiary hover:bg-tertiary-container focus:bg-tertiary-container focus:outline-none"
+          >
+            <span aria-hidden="true" className="material-symbols-outlined text-[18px]">lock_open</span>
+            განბლოკვა
+          </button>
         </div>
       )}
 
@@ -127,10 +155,14 @@ export default function BanUserMenu({ user, align = 'left' }: BanUserMenuProps) 
           action={`დაბლოკვა ${modal.label}`}
           actionIcon="block"
           onClose={close}
-          onSubmit={() => {
-            banUser(user, modal.days, reason.trim() || undefined, actor)
-            close()
-          }}
+          busy={busy}
+          error={error}
+          onSubmit={() =>
+            void run(
+              () => banUser(user.id, modal.code, reason.trim() || undefined),
+              () => remember({ until: modal.days && Date.now() + modal.days * 86_400_000 }),
+            )
+          }
         >
           <ModalTarget title={user.name} detail={user.email} />
           <p className="text-on-surface-variant">
@@ -142,7 +174,7 @@ export default function BanUserMenu({ user, align = 'left' }: BanUserMenuProps) 
             <textarea
               id="ban-reason"
               rows={3}
-              maxLength={300}
+              maxLength={500}
               value={reason}
               onChange={(event) => setReason(event.target.value)}
               className={textareaClass}
@@ -157,10 +189,9 @@ export default function BanUserMenu({ user, align = 'left' }: BanUserMenuProps) 
           icon="lock_open"
           action="განბლოკვა"
           onClose={close}
-          onSubmit={() => {
-            unbanUser(user.email, actor)
-            close()
-          }}
+          busy={busy}
+          error={error}
+          onSubmit={() => void run(() => unbanUser(user.id), () => remember(undefined))}
         >
           <ModalTarget title={user.name} detail={user.email} />
           <p className="text-on-surface-variant">მომხმარებელი ისევ შეძლებს სისტემაში შესვლას.</p>

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { Link } from 'react-router'
 import { getFaculties, getFacultySubjects, getTags, type Faculty, type Subject, type Tag } from '../../api/catalog.ts'
+import { ROUTES } from '../../config/routes.ts'
 import { uploadMaterial, UploadError, type UploadStep } from '../../api/materials.ts'
 import Tape from '../notebook/Tape.tsx'
 import FileDropzone from './FileDropzone.tsx'
@@ -270,7 +272,20 @@ export default function UploadForm({ onSubmitted }: UploadFormProps) {
           </p>
         )}
 
-        <div className="flex items-center justify-end gap-space-md pt-space-sm">
+        {/* New tab, so reading the rules doesn't lose what's already filled in */}
+        <p className="border-t border-dashed border-outline-variant pt-space-md text-body-md text-on-surface-variant">
+          მასალის ატვირთვით ადასტურებ, რომ გაქვს მისი გაზიარების უფლება და ეთანხმები{' '}
+          <Link to={ROUTES.uploadRules} target="_blank" className="pen-link text-primary">
+            მასალის ატვირთვის წესებს
+          </Link>{' '}
+          და{' '}
+          <Link to={ROUTES.terms} target="_blank" className="pen-link text-primary">
+            პლატფორმის წესებსა და პირობებს
+          </Link>
+          .
+        </p>
+
+        <div className="flex items-center justify-end gap-space-md">
           {step && <span className="font-hand text-[20px] text-pen">{STEP_LABELS[step]}</span>}
           <button
             type="submit"

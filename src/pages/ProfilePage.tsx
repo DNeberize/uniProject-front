@@ -15,7 +15,6 @@ import ProfileCard from '../components/profile/ProfileCard.tsx'
 import ProfileStats from '../components/profile/ProfileStats.tsx'
 import ProfileTabs, { type ProfileTabId } from '../components/profile/ProfileTabs.tsx'
 import StatusFilter, { type StatusFilterValue } from '../components/profile/StatusFilter.tsx'
-import { MOCK_PROFILE_DETAILS } from '../mocks/profile.ts'
 
 export default function ProfilePage() {
   const [tab, setTab] = useState<ProfileTabId>('uploads')
@@ -48,10 +47,7 @@ export default function ProfilePage() {
     <PageContainer title="ჩემი პროფილი">
       <div className="max-w-6xl">
         <div className="mt-space-lg flex flex-wrap items-center justify-between gap-space-md">
-          <p className="flex flex-wrap items-center gap-x-2 text-body-md text-on-surface-variant">
-            სტუდენტის პირადი კაბინეტი და ატვირთული მასალების მართვა
-            <span className="font-hand text-[20px] font-bold text-pen">~ {MOCK_PROFILE_DETAILS.semester} სემესტრი</span>
-          </p>
+          <p className="text-body-md text-on-surface-variant">სტუდენტის პირადი კაბინეტი და ატვირთული მასალების მართვა</p>
           <span className="hidden -rotate-1 items-center gap-1.5 rounded border border-status-pending-border bg-status-pending-bg px-3 py-1 shadow-sm sm:inline-flex">
             <span aria-hidden="true">💡</span>
             <span className="font-hand text-[19px] font-bold text-ink">აქტიური კონტრიბუტორი</span>

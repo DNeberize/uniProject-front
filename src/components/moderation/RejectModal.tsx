@@ -1,60 +1,60 @@
 import { useState } from 'react'
-import type { PendingMaterial } from '../../mocks/admin.ts'
-import ChoiceChips from '../ui/ChoiceChips.tsx'
+import { uploaderName, type UserSummary } from '../../api/materials.ts'
+import { getRejectionReasons, rejectMaterial } from '../../api/moderation.ts'
+import { useAction } from '../../api/useAction.ts'
+import { useApi } from '../../api/useApi.ts'
 import Field from '../ui/Field.tsx'
 import { textareaClass } from '../ui/fieldClass.ts'
 import Modal from '../ui/Modal.tsx'
 import ModalTarget from '../ui/ModalTarget.tsx'
-
-const REASONS = ['არასწორი საგანი', 'ნაგავი/სპამი', 'დაბალი ხარისხი']
+import ReasonPicker from '../ui/ReasonPicker.tsx'
 
 type RejectModalProps = {
-  material: PendingMaterial
-  onReject: (reason: string) => void
+  material: { id: number; title: string; subjectName: string; uploader: UserSummary }
+  onRejected: () => void
   onClose: () => void
 }
 
-/** Asks for the reason: one of the usual ones, the moderator's own words, or both. */
-export default function RejectModal({ material, onReject, onClose }: RejectModalProps) {
+/** Rejects the upload with one of the backend's reasons and, optionally, the moderator's own words. */
+export default function RejectModal({ material, onRejected, onClose }: RejectModalProps) {
+  const reasons = useApi((signal) => getRejectionReasons({ signal }), [])
+  const { busy, error, run } = useAction()
   const [reason, setReason] = useState('')
-  const [note, setNote] = useState('')
-  const [missing, setMissing] = useState(false)
+  const [comment, setComment] = useState('')
+  const [invalid, setInvalid] = useState<string>()
 
   const submit = () => {
-    const full = [reason, note.trim()].filter(Boolean).join(': ')
-    if (full) onReject(full)
-    else setMissing(true)
+    const text = comment.trim()
+    if (!reason) setInvalid('აირჩიე მიზეზი.')
+    else if (reason === 'OTHER' && !text) setInvalid('დაწერე, რატომ უარყოფ მასალას.')
+    else void run(() => rejectMaterial(material.id, reason, text || undefined), onRejected)
   }
 
   return (
-    <Modal title="უარყოფის მიზეზი" icon="warning" action="უარყოფა" actionIcon="close" onSubmit={submit} onClose={onClose}>
-      <ModalTarget title={material.title} detail={`${material.uploader.name}, ${material.subjectName}`} />
+    <Modal title="უარყოფის მიზეზი" icon="warning" action="უარყოფა" actionIcon="close" busy={busy} error={error} onSubmit={submit} onClose={onClose}>
+      <ModalTarget title={material.title} detail={`${uploaderName(material.uploader)}, ${material.subjectName}`} />
 
-      <div role="group" aria-labelledby="reject-reasons">
-        <p id="reject-reasons" className="mb-space-sm font-label text-label-md font-semibold text-ink">
-          აირჩიე მიზეზი
-        </p>
-        <ChoiceChips
-          options={REASONS}
-          selected={[reason]}
-          onToggle={(option) => {
-            setReason(option === reason ? '' : option)
-            setMissing(false)
-          }}
-        />
-      </div>
+      <ReasonPicker
+        label="აირჩიე მიზეზი"
+        reasons={reasons}
+        value={reason}
+        onChange={(code) => {
+          setReason(code)
+          setInvalid(undefined)
+        }}
+      />
 
-      <Field id="reject-note" label="განმარტება" error={missing ? 'აირჩიე მიზეზი ან დაწერე განმარტება.' : undefined}>
+      <Field id="reject-note" label="განმარტება" optional={reason !== 'OTHER'} error={invalid}>
         <textarea
           id="reject-note"
           rows={4}
-          maxLength={500}
-          value={note}
-          aria-invalid={missing}
-          aria-describedby={missing ? 'reject-note-error' : 'reject-note-hint'}
+          maxLength={1000}
+          value={comment}
+          aria-invalid={Boolean(invalid)}
+          aria-describedby={invalid ? 'reject-note-error' : 'reject-note-hint'}
           onChange={(event) => {
-            setNote(event.target.value)
-            setMissing(false)
+            setComment(event.target.value)
+            setInvalid(undefined)
           }}
           className={textareaClass}
         />

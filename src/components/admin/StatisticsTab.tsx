@@ -6,7 +6,7 @@ import PanelHeader from './PanelHeader.tsx'
 
 const ACTIONS: Record<LogAction, { label: string; className: string }> = {
   UPLOAD: { label: 'ატვირთვა', className: 'border-status-pending-border bg-status-pending-bg text-status-pending' },
-  APPROVE: { label: 'დამტკიცება', className: 'border-status-approved-border bg-status-approved-bg text-status-approved' },
+  APPROVE: { label: 'დადასტურება', className: 'border-status-approved-border bg-status-approved-bg text-status-approved' },
   REJECT: { label: 'უარყოფა', className: 'border-status-rejected-border bg-status-rejected-bg text-status-rejected' },
   ROLE_CHANGE: { label: 'როლის შეცვლა', className: 'border-pen/30 bg-pen/5 text-pen' },
   DELETE: { label: 'წაშლა', className: 'border-status-rejected-border bg-status-rejected-bg text-status-rejected' },
@@ -19,12 +19,12 @@ const numberFormat = new Intl.NumberFormat('en-US')
 
 /** Short totals and the audit log: uploads, moderation decisions with their reason, role changes. */
 export default function StatisticsTab() {
-  const { totals, pending, log } = useAdminData()
+  const { totals, log } = useAdminData()
 
   const stats = [
     { label: 'ატვირთული ფაილი', value: totals.materials, tilt: '-rotate-1' },
     { label: 'მომხმარებელი', value: totals.users, tilt: 'rotate-1' },
-    { label: 'მოლოდინში მყოფი მასალა', value: pending.length, tilt: '-rotate-[0.5deg]' },
+    { label: 'მოლოდინში მყოფი მასალა', value: totals.pending, tilt: '-rotate-[0.5deg]' },
   ]
 
   return (

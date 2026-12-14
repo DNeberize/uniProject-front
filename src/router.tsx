@@ -16,6 +16,9 @@ const PAGES = {
   moderationReport: () => import('./pages/ReportReviewPage.tsx'),
   admin: () => import('./pages/AdminPage.tsx'),
   profile: () => import('./pages/ProfilePage.tsx'),
+  terms: () => import('./pages/TermsPage.tsx'),
+  privacy: () => import('./pages/PrivacyPage.tsx'),
+  uploadRules: () => import('./pages/UploadRulesPage.tsx'),
   notFound: () => import('./pages/NotFoundPage.tsx'),
 }
 
@@ -38,6 +41,9 @@ export const router = createBrowserRouter([
       { path: ROUTES.moderationReport, lazy: page(PAGES.moderationReport) },
       { path: ROUTES.admin, lazy: page(PAGES.admin) },
       { path: ROUTES.profile, lazy: page(PAGES.profile) },
+      { path: ROUTES.terms, lazy: page(PAGES.terms) },
+      { path: ROUTES.privacy, lazy: page(PAGES.privacy) },
+      { path: ROUTES.uploadRules, lazy: page(PAGES.uploadRules) },
       { path: '*', lazy: page(PAGES.notFound) },
     ],
   },

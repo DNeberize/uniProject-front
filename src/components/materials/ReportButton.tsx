@@ -1,19 +1,12 @@
 import { useState } from 'react'
 import { uploaderName, type MaterialResponse } from '../../api/materials.ts'
-import type { AuthUser } from '../../api/user.ts'
-import { reportMaterial, useAdminData } from '../../mocks/admin.ts'
 import Button from '../ui/Button.tsx'
 import ReportModal from './ReportModal.tsx'
 
-type ReportButtonProps = {
-  material: MaterialResponse
-  user: AuthUser
-}
-
-export default function ReportButton({ material, user }: ReportButtonProps) {
-  const { reports } = useAdminData()
+export default function ReportButton({ material }: { material: MaterialResponse }) {
   const [open, setOpen] = useState(false)
-  const sent = reports.some((item) => item.material.id === material.id && item.reporter.email === user.email)
+  // The API doesn't say whether the user has already reported a material, so this only lasts until the page is left
+  const [sent, setSent] = useState(false)
 
   if (sent) {
     return (
@@ -33,26 +26,13 @@ export default function ReportButton({ material, user }: ReportButtonProps) {
       </Button>
       {open && (
         <ReportModal
+          materialId={material.id}
           title={material.title}
           detail={`ამტვირთავი: ${uploaderName(material.uploader)}`}
           onClose={() => setOpen(false)}
-          onReport={(reason, comment) => {
-            reportMaterial({
-              material: {
-                id: material.id,
-                title: material.title,
-                description: material.description,
-                fileUrl: material.fileUrl,
-                subjectName: material.subjectName,
-                tags: material.tags,
-                createdAt: material.createdAt,
-                uploader: { id: material.uploader.keycloakId, name: uploaderName(material.uploader), email: material.uploader.email },
-              },
-              reporter: { name: `${user.firstName} ${user.lastName}`.trim() || user.email, email: user.email },
-              reason,
-              comment,
-            })
+          onReported={() => {
             setOpen(false)
+            setSent(true)
           }}
         />
       )}

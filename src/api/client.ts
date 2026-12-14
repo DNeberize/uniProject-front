@@ -44,12 +44,19 @@ async function request(path: string, init?: RequestInit) {
   return response
 }
 
+/**
+ * The backend's dates (createdAt, reviewedAt) are UTC, but most come without a time zone, so the browser
+ * would read them as local time. Marks those as UTC; dates that already have a zone stay as they are.
+ */
+const markUtc = (key: string, value: unknown) =>
+  key.endsWith('At') && typeof value === 'string' && /T[\d:.]+$/.test(value) ? `${value}Z` : value
+
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await request(path, init)
   if (!response.headers.get('content-type')?.includes('json')) {
     throw new ApiError(response.status, `${init?.method ?? 'GET'} /api${path} returned ${response.headers.get('content-type')} instead of JSON, is /api proxied to the backend?`)
   }
-  return response.json() as Promise<T>
+  return JSON.parse(await response.text(), markUtc) as T
 }
 
 /** For endpoints that answer with an empty body (e.g. the like toggle) */

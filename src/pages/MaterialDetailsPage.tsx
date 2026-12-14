@@ -3,7 +3,6 @@ import { getMaterial, type MaterialResponse } from '../api/materials.ts'
 import { useApi } from '../api/useApi.ts'
 import { MODERATOR_ROLES, hasRole } from '../auth/roles.ts'
 import { useCurrentUser } from '../auth/useCurrentUser.ts'
-import CommentSection from '../components/comments/CommentSection.tsx'
 import BookmarkButton from '../components/materials/BookmarkButton.tsx'
 import DownloadButton from '../components/materials/DownloadButton.tsx'
 import FilePreview from '../components/materials/FilePreview.tsx'
@@ -11,14 +10,13 @@ import LikeButton from '../components/materials/LikeButton.tsx'
 import MaterialAdminActions from '../components/materials/MaterialAdminActions.tsx'
 import ReportButton from '../components/materials/ReportButton.tsx'
 import UserPopover from '../components/users/UserPopover.tsx'
+import { checkFileLink } from '../utils/file.ts'
 import { dateFormat } from '../utils/format.ts'
 import { Arrow, Check, Underline } from '../components/notebook/Doodles.tsx'
 import Sheet from '../components/notebook/Sheet.tsx'
 import StickyNote from '../components/notebook/StickyNote.tsx'
 import Tape from '../components/notebook/Tape.tsx'
 import { ROUTES } from '../config/routes.ts'
-import { useAdminData } from '../mocks/admin.ts'
-import { SHOW_DETAILS_MOCKS } from '../mocks/comments.ts'
 import NotFoundPage from './NotFoundPage.tsx'
 
 // Tag chips cycle through soft marker colours, like in the Stitch design
@@ -29,37 +27,16 @@ const TAG_COLORS = [
   'border-primary/30 bg-primary-container text-on-primary-container',
 ]
 
-type FileLink = { state: 'ok'; url: string } | { state: 'broken' } | { state: 'expired' }
-
-function checkFileLink(fileUrl: string | undefined): FileLink {
-  let url: URL
-  try {
-    url = new URL(fileUrl ?? '')
-  } catch {
-    return { state: 'broken' }
-  }
-  if (!['http:', 'https:'].includes(url.protocol) || url.origin === window.location.origin) return { state: 'broken' }
-
-  const signedAt = url.searchParams.get('X-Amz-Date')?.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/)
-  const lifetime = Number(url.searchParams.get('X-Amz-Expires'))
-  if (signedAt && lifetime) {
-    const [, y, mo, d, h, mi, s] = signedAt.map(Number)
-    if (Date.UTC(y, mo - 1, d, h, mi, s) + lifetime * 1000 < Date.now()) return { state: 'expired' }
-  }
-  return { state: 'ok', url: url.href }
-}
-
 export default function MaterialDetailsPage() {
   const { id } = useParams()
   const passed = (useLocation().state as { material?: MaterialResponse } | null)?.material
   const materialId = Number(id)
   const { user } = useCurrentUser()
   const canModerate = hasRole(user, MODERATOR_ROLES)
-  const { deletedMaterials } = useAdminData()
 
   const loaded = useApi((signal) => getMaterial(materialId, { signal }), [materialId])
 
-  if (!Number.isInteger(materialId) || (loaded.status === 'ready' && !loaded.data) || deletedMaterials.includes(materialId)) {
+  if (!Number.isInteger(materialId) || (loaded.status === 'ready' && !loaded.data)) {
     return <NotFoundPage />
   }
 
@@ -151,8 +128,8 @@ export default function MaterialDetailsPage() {
                 </span>
               )}
               <div className="flex flex-wrap items-center gap-1">
-                {user && !isOwn && <ReportButton material={material} user={user} />}
-                {canModerate && (
+                {user && !isOwn && <ReportButton key={material.id} material={material} />}
+                {(canModerate || isOwn) && (
                   <MaterialAdminActions material={material} />
                 )}
               </div>
@@ -167,7 +144,6 @@ export default function MaterialDetailsPage() {
             <div aria-busy="true" aria-label="იტვირთება…" className="sheet h-[50vh] animate-pulse bg-surface-container" />
           )}
 
-          {SHOW_DETAILS_MOCKS && <CommentSection key={material.id} />}
         </div>
       )}
     </section>

@@ -132,7 +132,7 @@ export const getMyUploadsStats = (init?: RequestInit) => apiFetch<MyUploadsStats
 const REJECTION_REASONS: Record<string, string> = {
   WRONG_SUBJECT: 'არასწორი საგანი',
   JUNK_SPAM: 'ნაგავი/სპამი',
-  DUPLICATE: 'დუბლიკატი',
+  DUPLICATE: 'მასალა უკვე არსებობს',
   LOW_QUALITY: 'დაბალი ხარისხი',
   OTHER: 'სხვა',
 }

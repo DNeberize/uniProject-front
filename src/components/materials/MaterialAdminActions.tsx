@@ -1,39 +1,37 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { uploaderName, type MaterialResponse } from '../../api/materials.ts'
-import { useActor } from '../../auth/useActor.ts'
+import { removeMaterial } from '../../api/moderation.ts'
+import { useAction } from '../../api/useAction.ts'
 import { ROUTES } from '../../config/routes.ts'
-import { deleteMaterial } from '../../mocks/admin.ts'
 import Button from '../ui/Button.tsx'
 import ConfirmDeleteModal from '../ui/ConfirmDeleteModal.tsx'
 
-type MaterialAdminActionsProps = {
-  material: MaterialResponse
-}
-
-export default function MaterialAdminActions({ material }: MaterialAdminActionsProps) {
+/** Deleting a material: for moderators, admins and the material's own uploader. */
+export default function MaterialAdminActions({ material }: { material: MaterialResponse }) {
   const navigate = useNavigate()
-  const actor = useActor()
-  const [modal, setModal] = useState(false)
-  const close = () => setModal(false)
+  const { busy, error, run, clearError } = useAction()
+  const [open, setOpen] = useState(false)
 
   return (
     <div className="flex gap-1">
-      <Button variant="danger" icon="delete" onClick={() => setModal(true)}>
+      <Button variant="danger" icon="delete" onClick={() => setOpen(true)}>
         წაშლა
       </Button>
 
-      {modal && (
+      {open && (
         <ConfirmDeleteModal
           title="მასალის წაშლა"
           name={material.title}
           detail={`ამტვირთავი: ${uploaderName(material.uploader)}`}
           warning="მასალა სამუდამოდ წაიშლება და სტუდენტები ვეღარ ნახავენ."
-          onClose={close}
-          onConfirm={() => {
-            deleteMaterial(material, actor)
-            navigate(ROUTES.home)
+          busy={busy}
+          error={error}
+          onClose={() => {
+            setOpen(false)
+            clearError()
           }}
+          onConfirm={() => void run(() => removeMaterial(material.id), () => navigate(ROUTES.home))}
         />
       )}
     </div>

@@ -1,23 +1,8 @@
-// In-memory stand-in for the moderation and admin API, for markup only: every change is lost on reload.
+// In-memory stand-in for the admin panel and the list of reports, for markup only: every change is lost on reload.
 // When the endpoints exist, replace the functions below with calls in src/api.
 import { useSyncExternalStore } from 'react'
 import type { UserRole } from '../api/user.ts'
 import { ROLE_LABELS } from '../auth/roles.ts'
-import sampleFile from './sample.pdf?url'
-
-export type PendingMaterial = {
-  id: number
-  title: string
-  description?: string
-  fileUrl: string
-  fileType: string
-  fileSize: string
-  uploader: { name: string; email: string }
-  facultyName: string
-  subjectName: string
-  tags: string[]
-  createdAt: string
-}
 
 export type ManagedUser = {
   id: string
@@ -37,13 +22,15 @@ export type LogAction = 'UPLOAD' | 'APPROVE' | 'REJECT' | 'ROLE_CHANGE' | 'DELET
 export type ReportedMaterial = {
   id: number
   title: string
-  description?: string
-  fileUrl: string
   subjectName: string
-  tags: string[]
-  createdAt: string
-  uploader: { id: string; name: string; email: string }
+  uploader: { name: string }
 }
+
+/**
+ * Students can already send reports, but the backend can't list them yet. The made-up ones below are only
+ * shown in `npm run dev`, so moderators never see them on the real site.
+ */
+export const SHOW_REPORT_MOCKS = import.meta.env.DEV
 
 export type MaterialReport = {
   id: number
@@ -52,15 +39,6 @@ export type MaterialReport = {
   reason: string
   comment?: string
   createdAt: string
-}
-
-export type UserBan = {
-  email: string
-  name: string
-  until?: string
-  reason?: string
-  at: string
-  by: string
 }
 
 export type LogEntry = {
@@ -79,69 +57,27 @@ export type LogEntry = {
 export type Actor = { email: string; role: UserRole }
 
 type AdminState = {
-  pending: PendingMaterial[]
   users: ManagedUser[]
   faculties: TaxonomyItem[]
   subjects: TaxonomySubject[]
   tags: TaxonomyItem[]
   log: LogEntry[]
   reports: MaterialReport[]
-  bans: UserBan[]
-  deletedMaterials: number[]
-  totals: { materials: number; users: number }
+  totals: { materials: number; users: number; pending: number }
 }
 
-const pendingMaterial = (
-  id: number,
-  title: string,
-  uploader: string,
-  email: string,
-  facultyName: string,
-  subjectName: string,
-  tags: string[],
-  createdAt: string,
-): PendingMaterial => ({
-  id,
-  title,
-  fileUrl: sampleFile,
-  fileType: 'PDF',
-  fileSize: '77 KB',
-  uploader: { name: uploader, email: `${email}@sangu.edu.ge` },
-  facultyName,
-  subjectName,
-  tags,
-  createdAt,
-})
-
-function report(
-  id: number,
-  materialId: number,
-  title: string,
-  uploader: string,
-  uploaderEmail: string,
-  subjectName: string,
-  reason: string,
-  comment: string | undefined,
-  reporter: string,
-  reporterEmail: string,
-  createdAt: string,
-): MaterialReport {
-  return {
-    id,
-    material: {
-      id: materialId,
-      title,
-      fileUrl: sampleFile,
-      subjectName,
-      tags: ['კონსპექტი'],
-      createdAt: '2026-02-10T10:00:00+04:00',
-      uploader: { id: `${uploaderEmail}-20251001`, name: uploader, email: `${uploaderEmail}@sangu.edu.ge` },
-    },
-    reporter: { name: reporter, email: `${reporterEmail}@sangu.edu.ge` },
-    reason,
-    comment,
-    createdAt,
-  }
+// Real test materials, so that the review page can load them from the API
+const BOOK: ReportedMaterial = {
+  id: 13,
+  title: 'მენეჯმენტის საფუძვლები, მეორე წიგნი',
+  subjectName: 'მენეჯმენტის პრინციპები',
+  uploader: { name: 'ტესტური იუზერი' },
+}
+const DATABASES: ReportedMaterial = {
+  id: 2,
+  title: 'მონაცემთა ბაზები - შუალედური გამოცდის მასალა',
+  subjectName: 'მონაცემთა ბაზები',
+  uploader: { name: 'Davit Neberidze' },
 }
 
 const IT = 'ინფორმატიკა და IT'
@@ -159,17 +95,6 @@ const user = (email: string, firstName: string, lastName: string, role: UserRole
 })
 
 let state: AdminState = {
-  pending: [
-    {
-      ...pendingMaterial(201, 'ალგორითმები II - შუალედური გამოცდის ამოხსნები', 'გიორგი ბერიძე', 'g.beridze', IT, 'მონაცემთა სტრუქტურები', ['შუალედური', 'კონსპექტი'], '2026-02-24T12:40:00+04:00'),
-      description: 'შუალედური გამოცდის ამოცანების სრული ამოხსნები განმარტებებით.',
-    },
-    pendingMaterial(202, 'კალკულუსი I - ფორმულების კრებული', 'მარიამ ნადირაძე', 'm.nadiradze', IT, 'კალკულუსი I', ['კონსპექტი'], '2026-02-24T11:15:00+04:00'),
-    pendingMaterial(203, 'ბიზნეს სტატისტიკა - ლაბორატორიული 04', 'დავით კვარაცხელია', 'd.kvaratskhelia', BUSINESS, 'გამოყენებითი სტატისტიკა', ['სხვა'], '2026-02-24T10:20:00+04:00'),
-    pendingMaterial(204, 'ოპერაციული სისტემები - ლაბორატორია', 'ნინო ახვლედიანი', 'n.akhvlediani', IT, 'ოპერაციული სისტემები', ['სხვა'], '2026-02-24T09:45:00+04:00'),
-    pendingMaterial(205, 'მონაცემთა ბაზები - SQL ნორმალიზაცია', 'სანდრო გაბუნია', 's.gabunia', IT, 'მონაცემთა ბაზები', ['კონსპექტი', 'ფინალური'], '2026-02-23T20:10:00+04:00'),
-    pendingMaterial(206, 'კომპიუტერული ქსელები - ლაბორატორია', 'თორნიკე მაისურაძე', 't.maisuradze', IT, 'ქსელები', ['სხვა'], '2026-02-23T18:30:00+04:00'),
-  ],
   users: [
     user('d.kvaratskhelia', 'დავით', 'კვარაცხელია', 'USER', '2025-10-12'),
     user('l.beridze', 'ლუკა', 'ბერიძე', 'MODERATOR', '2025-09-05'),
@@ -203,14 +128,32 @@ let state: AdminState = {
     { id: 4, at: '2026-02-24T11:15:00+04:00', actor: 'm.nadiradze@sangu.edu.ge', actorRole: 'USER', action: 'UPLOAD', target: 'კალკულუსი I - ფორმულების კრებული' },
     { id: 5, at: '2026-02-23T17:20:00+04:00', actor: 'a.lomidze@sangu.edu.ge', actorRole: 'ADMIN', action: 'ROLE_CHANGE', target: 'l.beridze@sangu.edu.ge', detail: 'სტუდენტი → მოდერატორი' },
   ],
-  reports: [
-    report(301, 9001, 'ფიზიკა I - ლაბორატორიული სამუშაოები', 'ლაშა წერეთელი', 'l.tsereteli', 'ფიზიკა I', 'საავტორო უფლებების დარღვევა', 'ეს ჩემი ნამუშევარია, ნებართვის გარეშე ატვირთა.', 'ნინო გაბუნია', 'n.gabunia', '2026-02-24T13:10:00+04:00'),
-    report(302, 9001, 'ფიზიკა I - ლაბორატორიული სამუშაოები', 'ლაშა წერეთელი', 'l.tsereteli', 'ფიზიკა I', 'შეუსაბამო შინაარსი', undefined, 'მარიამ გელოვანი', 'm.gelovani', '2026-02-24T14:02:00+04:00'),
-    report(303, 9002, 'მაკროეკონომიკა - ფინალურის კითხვები', 'გიორგი ბერიძე', 'g.beridze', 'მაკროეკონომიკა', 'ფაილი არ იხსნება ან დაზიანებულია', 'მეორე გვერდიდან ცარიელია.', 'დავით კვარაცხელია', 'd.kvaratskhelia', '2026-02-23T19:45:00+04:00'),
+  reports: !SHOW_REPORT_MOCKS ? [] : [
+    {
+      id: 301,
+      material: BOOK,
+      reporter: { name: 'ნინო გაბუნია', email: 'n.gabunia@sangu.edu.ge' },
+      reason: 'საავტორო უფლებების დარღვევა',
+      comment: 'ეს ჩემი ნამუშევარია, ნებართვის გარეშე ატვირთა.',
+      createdAt: '2026-11-24T13:10:00+04:00',
+    },
+    {
+      id: 302,
+      material: BOOK,
+      reporter: { name: 'მარიამ გელოვანი', email: 'm.gelovani@sangu.edu.ge' },
+      reason: 'შეუსაბამო შინაარსი',
+      createdAt: '2026-11-24T14:02:00+04:00',
+    },
+    {
+      id: 303,
+      material: DATABASES,
+      reporter: { name: 'დავით კვარაცხელია', email: 'd.kvaratskhelia@sangu.edu.ge' },
+      reason: 'ფაილი არ იხსნება ან დაზიანებულია',
+      comment: 'მეორე გვერდიდან ცარიელია.',
+      createdAt: '2026-11-23T19:45:00+04:00',
+    },
   ],
-  bans: [],
-  deletedMaterials: [],
-  totals: { materials: 1248, users: 850 },
+  totals: { materials: 1248, users: 850, pending: 6 },
 }
 
 const listeners = new Set<() => void>()
@@ -236,18 +179,7 @@ const withLog = (actor: Actor, action: LogAction, target: string, detail?: strin
   ...state.log,
 ]
 
-/* ---------- Moderation ---------- */
-
-function decide(id: number, log: (material: PendingMaterial) => LogEntry[]) {
-  const material = state.pending.find((item) => item.id === id)
-  if (material) update({ pending: state.pending.filter((item) => item !== material), log: log(material) })
-}
-
-export const approveMaterial = (id: number, actor: Actor) =>
-  decide(id, (material) => withLog(actor, 'APPROVE', material.title))
-
-export const rejectMaterial = (id: number, reason: string, actor: Actor) =>
-  decide(id, (material) => withLog(actor, 'REJECT', material.title, `მიზეზი: ${reason}`))
+/* ---------- Reports ---------- */
 
 export function groupReports(reports: MaterialReport[]) {
   const groups = new Map<number, { material: ReportedMaterial; reports: MaterialReport[] }>()
@@ -260,40 +192,18 @@ export function groupReports(reports: MaterialReport[]) {
   return [...groups.values()].sort((a, b) => latest(b) - latest(a))
 }
 
-export const reportMaterial = (report: Omit<MaterialReport, 'id' | 'createdAt'>) =>
-  update({ reports: [{ ...report, id: nextId(), createdAt: new Date().toISOString() }, ...state.reports] })
-
-export const dismissReports = (material: ReportedMaterial, actor: Actor) =>
+export const dismissReports = (material: { id: number; title: string }, actor: Actor) =>
   update({
     reports: state.reports.filter((item) => item.material.id !== material.id),
     log: withLog(actor, 'REPORT_DISMISS', material.title),
   })
 
-export const deleteMaterial = (material: { id: number; title: string }, actor: Actor, reason?: string) =>
+/** Closes the reports of a material that was just deleted through the API */
+export const materialDeleted = (material: { id: number; title: string }, actor: Actor, reason?: string) =>
   update({
     reports: state.reports.filter((item) => item.material.id !== material.id),
-    deletedMaterials: [...state.deletedMaterials, material.id],
     totals: { ...state.totals, materials: state.totals.materials - 1 },
     log: withLog(actor, 'DELETE', material.title, reason && `მიზეზი: ${reason}`),
-  })
-
-export const banFor = (bans: UserBan[], email: string) =>
-  bans.find((ban) => ban.email === email && (!ban.until || Date.parse(ban.until) > Date.now()))
-
-export function banUser(target: { email: string; name: string }, days: number | undefined, reason: string | undefined, actor: Actor) {
-  const until = days === undefined ? undefined : new Date(Date.now() + days * 86_400_000).toISOString()
-  update({
-    bans: [...state.bans.filter((ban) => ban.email !== target.email), { ...target, until, reason, at: new Date().toISOString(), by: actor.email }],
-    users: state.users.map((item) => (item.email === target.email ? { ...item, blocked: true } : item)),
-    log: withLog(actor, 'BAN', target.email, [until ? `ვადა: ${days} დღე` : 'სამუდამოდ', reason && `მიზეზი: ${reason}`].filter(Boolean).join(', ')),
-  })
-}
-
-export const unbanUser = (email: string, actor: Actor) =>
-  update({
-    bans: state.bans.filter((ban) => ban.email !== email),
-    users: state.users.map((item) => (item.email === email ? { ...item, blocked: false } : item)),
-    log: withLog(actor, 'UNBAN', email),
   })
 
 /* ---------- Users ---------- */

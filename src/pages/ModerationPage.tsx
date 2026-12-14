@@ -1,7 +1,9 @@
 import { useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
+import { approveMaterial, getPendingMaterials, type PendingMaterial } from '../api/moderation.ts'
+import { useAction } from '../api/useAction.ts'
+import { useApi } from '../api/useApi.ts'
 import { MODERATOR_ROLES } from '../auth/roles.ts'
-import { useActor } from '../auth/useActor.ts'
 import PageContainer from '../components/layout/PageContainer.tsx'
 import RequireRole from '../components/layout/RequireRole.tsx'
 import PendingRow from '../components/moderation/PendingRow.tsx'
@@ -9,7 +11,8 @@ import RejectModal from '../components/moderation/RejectModal.tsx'
 import ReportRow from '../components/moderation/ReportRow.tsx'
 import Tape from '../components/notebook/Tape.tsx'
 import ProfileTabs from '../components/profile/ProfileTabs.tsx'
-import { approveMaterial, groupReports, rejectMaterial, useAdminData, type PendingMaterial } from '../mocks/admin.ts'
+import ErrorNote from '../components/ui/ErrorNote.tsx'
+import { groupReports, SHOW_REPORT_MOCKS, useAdminData } from '../mocks/admin.ts'
 
 type ModerationTab = 'pending' | 'reports'
 
@@ -22,14 +25,18 @@ export default function ModerationPage() {
 }
 
 function Moderation() {
-  const { pending, reports } = useAdminData()
+  const { reports } = useAdminData()
+  const loaded = useApi((signal) => getPendingMaterials({ signal }), [])
+  // Approved or rejected here: off the list at once, without loading it again
+  const [decided, setDecided] = useState<ReadonlySet<number>>(new Set())
+  const pending = loaded.data?.filter((material) => !decided.has(material.id))
   const [params, setParams] = useSearchParams()
   const tab: ModerationTab = params.get('tab') === 'reports' ? 'reports' : 'pending'
   const reported = groupReports(reports)
 
   const tabs = [
-    { id: 'pending' as const, label: 'მოლოდინში მყოფი ატვირთვები', shortLabel: 'ატვირთვები', icon: 'pending_actions', count: pending.length },
-    { id: 'reports' as const, label: 'საჩივრები', shortLabel: 'საჩივრები', icon: 'flag', count: reported.length },
+    { id: 'pending' as const, label: 'მოლოდინში მყოფი ატვირთვები', shortLabel: 'ატვირთვები', icon: 'pending_actions', count: pending?.length },
+    { id: 'reports' as const, label: 'საჩივრები', shortLabel: 'საჩივრები', icon: 'flag', count: SHOW_REPORT_MOCKS ? reported.length : undefined },
   ]
 
   return (
@@ -41,15 +48,23 @@ function Moderation() {
           className="relative rounded-xl border-2 border-outline bg-white px-space-md py-space-sm shadow-[0_1px_2px_rgb(19_26_43/0.05),0_22px_44px_-28px_rgb(19_26_43/0.35)] xl:px-3 xl:pt-3.5"
         >
           <Tape variant="striped" className="-top-3 right-8 hidden rotate-6 lg:block" />
-          {tab === 'pending' ? <PendingUploads pending={pending} /> : <Reports reported={reported} />}
+          {tab === 'reports' ? (
+            <Reports reported={reported} />
+          ) : pending ? (
+            <PendingUploads pending={pending} onDecided={(id) => setDecided((current) => new Set(current).add(id))} />
+          ) : loaded.status === 'error' ? (
+            <Empty icon="warning" title="სია ვერ ჩაიტვირთა" text="განაახლე გვერდი ან სცადე ცოტა ხანში." />
+          ) : (
+            <p aria-busy="true" className="py-20 text-center font-hand text-[22px] text-secondary">იტვირთება...</p>
+          )}
         </div>
       </div>
     </PageContainer>
   )
 }
 
-function PendingUploads({ pending }: { pending: PendingMaterial[] }) {
-  const actor = useActor()
+function PendingUploads({ pending, onDecided }: { pending: PendingMaterial[]; onDecided: (id: number) => void }) {
+  const { busy, error, run } = useAction()
   const [rejecting, setRejecting] = useState<PendingMaterial>()
 
   if (pending.length === 0) {
@@ -58,6 +73,7 @@ function PendingUploads({ pending }: { pending: PendingMaterial[] }) {
 
   return (
     <>
+      {error && <ErrorNote className="my-space-sm">{error}</ErrorNote>}
       <table className="stack-table">
         <thead>
           <tr>
@@ -74,7 +90,8 @@ function PendingUploads({ pending }: { pending: PendingMaterial[] }) {
             <PendingRow
               key={material.id}
               material={material}
-              onApprove={() => approveMaterial(material.id, actor)}
+              busy={busy}
+              onApprove={() => void run(() => approveMaterial(material.id), () => onDecided(material.id))}
               onReject={() => setRejecting(material)}
             />
           ))}
@@ -85,8 +102,8 @@ function PendingUploads({ pending }: { pending: PendingMaterial[] }) {
         <RejectModal
           material={rejecting}
           onClose={() => setRejecting(undefined)}
-          onReject={(reason) => {
-            rejectMaterial(rejecting.id, reason, actor)
+          onRejected={() => {
+            onDecided(rejecting.id)
             setRejecting(undefined)
           }}
         />
@@ -96,6 +113,10 @@ function PendingUploads({ pending }: { pending: PendingMaterial[] }) {
 }
 
 function Reports({ reported }: { reported: ReturnType<typeof groupReports> }) {
+  if (!SHOW_REPORT_MOCKS) {
+    return <Empty icon="flag" title="საჩივრების სია მალე დაემატება" text="სტუდენტების საჩივრები აქ გამოჩნდება." />
+  }
+
   if (reported.length === 0) {
     return <Empty icon="verified" title="საჩივრები არ არის" text="სტუდენტების საჩივრები აქ გამოჩნდება." />
   }
