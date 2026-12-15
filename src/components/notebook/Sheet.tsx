@@ -3,12 +3,10 @@ import Tape from './Tape.tsx'
 
 type SheetProps = {
   children: ReactNode
-  /** Tape the two top corners onto the page. */
   taped?: boolean
   className?: string
 }
 
-/** A white sheet of paper lying on the dot-grid page. Use it for cards, panels and forms. */
 export default function Sheet({ children, taped = false, className = '' }: SheetProps) {
   return (
     <div className={`sheet rise ${className}`}>

@@ -2,8 +2,6 @@ import { createBrowserRouter } from 'react-router'
 import { ROUTES } from './config/routes.ts'
 import MainLayout from './layouts/MainLayout.tsx'
 
-// Each page is its own chunk, so the first visit only downloads the page it lands on.
-// The router loads a route's chunk before switching to it, so the current page stays on screen meanwhile.
 const PAGES = {
   home: () => import('./pages/HomePage.tsx'),
   login: () => import('./pages/LoginPage.tsx'),
@@ -27,7 +25,6 @@ const page = (load: () => Promise<{ default: React.ComponentType }>) => async ()
 export const router = createBrowserRouter([
   {
     element: <MainLayout />,
-    // main.tsx renders once fonts are in, by which time the landing page's chunk has normally arrived too
     HydrateFallback: () => null,
     children: [
       { path: ROUTES.home, lazy: page(PAGES.home) },
@@ -49,10 +46,6 @@ export const router = createBrowserRouter([
   },
 ])
 
-/**
- * Warms up every page chunk after the page has loaded and the browser is idle, so navigating later is as
- * instant as before splitting, without competing with what the first screen needs.
- */
 export function prefetchPages() {
   const run = () => Object.values(PAGES).forEach((load) => void load().catch(() => {}))
   const whenIdle = () =>

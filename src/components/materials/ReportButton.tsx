@@ -5,8 +5,8 @@ import ReportModal from './ReportModal.tsx'
 
 export default function ReportButton({ material }: { material: MaterialResponse }) {
   const [open, setOpen] = useState(false)
-  // The API doesn't say whether the user has already reported a material, so this only lasts until the page is left
-  const [sent, setSent] = useState(false)
+  const [justSent, setSent] = useState(false)
+  const sent = justSent || material.isReportedByMe
 
   if (sent) {
     return (

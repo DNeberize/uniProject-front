@@ -1,5 +1,3 @@
-// In-memory stand-in for the admin panel and the list of reports, for markup only: every change is lost on reload.
-// When the endpoints exist, replace the functions below with calls in src/api.
 import { useSyncExternalStore } from 'react'
 import type { UserRole } from '../api/user.ts'
 import { ROLE_LABELS } from '../auth/roles.ts'
@@ -19,41 +17,16 @@ export type TaxonomyItem = { id: number; name: string }
 
 export type LogAction = 'UPLOAD' | 'APPROVE' | 'REJECT' | 'ROLE_CHANGE' | 'DELETE' | 'REPORT_DISMISS' | 'BAN' | 'UNBAN'
 
-export type ReportedMaterial = {
-  id: number
-  title: string
-  subjectName: string
-  uploader: { name: string }
-}
-
-/**
- * Students can already send reports, but the backend can't list them yet. The made-up ones below are only
- * shown in `npm run dev`, so moderators never see them on the real site.
- */
-export const SHOW_REPORT_MOCKS = import.meta.env.DEV
-
-export type MaterialReport = {
-  id: number
-  material: ReportedMaterial
-  reporter: { name: string; email: string }
-  reason: string
-  comment?: string
-  createdAt: string
-}
-
 export type LogEntry = {
   id: number
   at: string
   actor: string
   actorRole: UserRole
   action: LogAction
-  /** The material's title, or the email of the user whose role changed */
   target: string
-  /** Rejection reason, or the old and new role */
   detail?: string
 }
 
-/** Who did it, for the audit log */
 export type Actor = { email: string; role: UserRole }
 
 type AdminState = {
@@ -62,29 +35,13 @@ type AdminState = {
   subjects: TaxonomySubject[]
   tags: TaxonomyItem[]
   log: LogEntry[]
-  reports: MaterialReport[]
   totals: { materials: number; users: number; pending: number }
-}
-
-// Real test materials, so that the review page can load them from the API
-const BOOK: ReportedMaterial = {
-  id: 13,
-  title: 'მენეჯმენტის საფუძვლები, მეორე წიგნი',
-  subjectName: 'მენეჯმენტის პრინციპები',
-  uploader: { name: 'ტესტური იუზერი' },
-}
-const DATABASES: ReportedMaterial = {
-  id: 2,
-  title: 'მონაცემთა ბაზები - შუალედური გამოცდის მასალა',
-  subjectName: 'მონაცემთა ბაზები',
-  uploader: { name: 'Davit Neberidze' },
 }
 
 const IT = 'ინფორმატიკა და IT'
 const BUSINESS = 'ბიზნესი და მართვა'
 
 const user = (email: string, firstName: string, lastName: string, role: UserRole, createdAt: string, blocked = false): ManagedUser => ({
-  // The avatar colour comes from the digits in the id
   id: `${email}-${createdAt}`,
   firstName,
   lastName,
@@ -128,31 +85,6 @@ let state: AdminState = {
     { id: 4, at: '2026-02-24T11:15:00+04:00', actor: 'm.nadiradze@sangu.edu.ge', actorRole: 'USER', action: 'UPLOAD', target: 'კალკულუსი I - ფორმულების კრებული' },
     { id: 5, at: '2026-02-23T17:20:00+04:00', actor: 'a.lomidze@sangu.edu.ge', actorRole: 'ADMIN', action: 'ROLE_CHANGE', target: 'l.beridze@sangu.edu.ge', detail: 'სტუდენტი → მოდერატორი' },
   ],
-  reports: !SHOW_REPORT_MOCKS ? [] : [
-    {
-      id: 301,
-      material: BOOK,
-      reporter: { name: 'ნინო გაბუნია', email: 'n.gabunia@sangu.edu.ge' },
-      reason: 'საავტორო უფლებების დარღვევა',
-      comment: 'ეს ჩემი ნამუშევარია, ნებართვის გარეშე ატვირთა.',
-      createdAt: '2026-11-24T13:10:00+04:00',
-    },
-    {
-      id: 302,
-      material: BOOK,
-      reporter: { name: 'მარიამ გელოვანი', email: 'm.gelovani@sangu.edu.ge' },
-      reason: 'შეუსაბამო შინაარსი',
-      createdAt: '2026-11-24T14:02:00+04:00',
-    },
-    {
-      id: 303,
-      material: DATABASES,
-      reporter: { name: 'დავით კვარაცხელია', email: 'd.kvaratskhelia@sangu.edu.ge' },
-      reason: 'ფაილი არ იხსნება ან დაზიანებულია',
-      comment: 'მეორე გვერდიდან ცარიელია.',
-      createdAt: '2026-11-23T19:45:00+04:00',
-    },
-  ],
   totals: { materials: 1248, users: 850, pending: 6 },
 }
 
@@ -168,7 +100,6 @@ const subscribe = (listener: () => void) => {
   return () => void listeners.delete(listener)
 }
 
-/** The whole mock backend; components re-render when anything in it changes */
 export const useAdminData = () => useSyncExternalStore(subscribe, () => state)
 
 let lastId = 1000
@@ -178,35 +109,6 @@ const withLog = (actor: Actor, action: LogAction, target: string, detail?: strin
   { id: nextId(), at: new Date().toISOString(), actor: actor.email, actorRole: actor.role, action, target, detail },
   ...state.log,
 ]
-
-/* ---------- Reports ---------- */
-
-export function groupReports(reports: MaterialReport[]) {
-  const groups = new Map<number, { material: ReportedMaterial; reports: MaterialReport[] }>()
-  for (const item of reports) {
-    const group = groups.get(item.material.id) ?? { material: item.material, reports: [] }
-    group.reports.push(item)
-    groups.set(item.material.id, group)
-  }
-  const latest = (group: { reports: MaterialReport[] }) => Math.max(...group.reports.map((item) => Date.parse(item.createdAt)))
-  return [...groups.values()].sort((a, b) => latest(b) - latest(a))
-}
-
-export const dismissReports = (material: { id: number; title: string }, actor: Actor) =>
-  update({
-    reports: state.reports.filter((item) => item.material.id !== material.id),
-    log: withLog(actor, 'REPORT_DISMISS', material.title),
-  })
-
-/** Closes the reports of a material that was just deleted through the API */
-export const materialDeleted = (material: { id: number; title: string }, actor: Actor, reason?: string) =>
-  update({
-    reports: state.reports.filter((item) => item.material.id !== material.id),
-    totals: { ...state.totals, materials: state.totals.materials - 1 },
-    log: withLog(actor, 'DELETE', material.title, reason && `მიზეზი: ${reason}`),
-  })
-
-/* ---------- Users ---------- */
 
 export function setUserRole(target: ManagedUser, role: UserRole, actor: Actor) {
   if (role === target.role) return
@@ -224,8 +126,6 @@ export const deleteUser = (id: string) =>
     users: state.users.filter((item) => item.id !== id),
     totals: { ...state.totals, users: state.totals.users - 1 },
   })
-
-/* ---------- Faculties, subjects, tags. Saving without an id adds a new one. ---------- */
 
 const saveItem = <T extends { id: number }>(list: T[], item: Omit<T, 'id'>, id?: number) =>
   id === undefined ? [...list, { ...item, id: nextId() } as T] : list.map((old) => (old.id === id ? { ...old, ...item } : old))

@@ -17,7 +17,6 @@ const TABS: { id: TabId; label: string; shortLabel: string; icon: string }[] = [
 ]
 
 export default function AdminPage() {
-  // The tab lives in the URL (?tab=), so it survives a reload and can be linked to
   const [params, setParams] = useSearchParams()
   const tab = TABS.find((item) => item.id === params.get('tab'))?.id ?? 'users'
 

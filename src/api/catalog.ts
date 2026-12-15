@@ -18,10 +18,8 @@ export interface Tag {
 
 export const getFaculties = () => apiFetch<Faculty[]>('/faculties')
 
-/** Subjects of one faculty, for the subject dropdown next to the faculty one */
 export const getFacultySubjects = (facultyId: number) => apiFetch<Subject[]>(`/faculties/${facultyId}/subjects`)
 
-/** Every subject with its faculty's name */
 export const getSubjects = () => apiFetch<Subject[]>('/subjects')
 
 export const getTags = () => apiFetch<Tag[]>('/tags')

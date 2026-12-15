@@ -4,7 +4,6 @@ export type StatusFilterValue = MaterialStatus | 'ALL'
 
 type StatusFilterProps = {
   value: StatusFilterValue
-  /** Shown next to each label once known */
   counts?: Record<StatusFilterValue, number>
   onChange: (value: StatusFilterValue) => void
 }
@@ -16,7 +15,6 @@ const OPTIONS: { value: StatusFilterValue; label: string }[] = [
   { value: 'REJECTED', label: 'უარყოფილი' },
 ]
 
-/** Chips that filter the user's uploads by moderation status. Styled like the upload form's tag chips. */
 export default function StatusFilter({ value, counts, onChange }: StatusFilterProps) {
   return (
     <div className="flex flex-wrap items-center gap-space-sm">

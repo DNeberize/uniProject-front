@@ -7,7 +7,6 @@ import { ROUTES } from '../../config/routes.ts'
 import Button from '../ui/Button.tsx'
 import ConfirmDeleteModal from '../ui/ConfirmDeleteModal.tsx'
 
-/** Deleting a material: for moderators, admins and the material's own uploader. */
 export default function MaterialAdminActions({ material }: { material: MaterialResponse }) {
   const navigate = useNavigate()
   const { busy, error, run, clearError } = useAction()

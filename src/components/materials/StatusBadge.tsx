@@ -18,7 +18,6 @@ const STATUS_STYLES: Record<MaterialStatus, { label: string; mark: string; class
   },
 }
 
-/** Moderation status pill: approved (green), pending (amber) or rejected (red). */
 export default function StatusBadge({ status }: { status: MaterialStatus }) {
   const { label, mark, className } = STATUS_STYLES[status]
 

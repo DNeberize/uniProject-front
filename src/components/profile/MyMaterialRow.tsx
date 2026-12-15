@@ -4,7 +4,6 @@ import { materialPath, ROUTES } from '../../config/routes.ts'
 import { dateFormat } from '../../utils/format.ts'
 import StatusBadge from '../materials/StatusBadge.tsx'
 
-/** One of the user's uploads: subject, title, status and, if rejected, the moderator's note. */
 export default function MyMaterialRow({ material }: { material: MyUpload }) {
   const rejected = material.status === 'REJECTED'
   const reason = [material.rejectionReason && rejectionReasonLabel(material.rejectionReason), material.rejectionComment?.trim()]

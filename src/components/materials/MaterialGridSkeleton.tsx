@@ -1,4 +1,3 @@
-/** Blank sheets shown while the first page of materials loads. */
 export default function MaterialGridSkeleton({ count = 4 }: { count?: number }) {
   return (
     <div aria-busy="true" aria-label="იტვირთება…" className="mt-space-xl grid gap-x-space-lg gap-y-space-xl sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">

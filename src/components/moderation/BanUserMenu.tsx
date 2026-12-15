@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { banUser, unbanUser, type BanDuration } from '../../api/moderation.ts'
+import { banUser, getBanStatus, unbanUser, type BanDuration } from '../../api/moderation.ts'
 import { useAction } from '../../api/useAction.ts'
+import { useApi } from '../../api/useApi.ts'
 import { dateFormat } from '../../utils/format.ts'
 import Button from '../ui/Button.tsx'
 import Field from '../ui/Field.tsx'
@@ -17,13 +18,7 @@ const DURATIONS: Duration[] = [
   { code: 'PERMANENT', label: 'სამუდამოდ' },
 ]
 
-type Ban = { until?: number }
-
-/**
- * Bans made since the page was loaded, by user id. The API can't tell whether someone is banned,
- * so for everyone else the menu offers both banning and unbanning.
- */
-const knownBans = new Map<string, Ban>()
+type Ban = { until?: number } | null
 
 type BanUserMenuProps = {
   user: { id: string; email: string; name: string }
@@ -32,7 +27,12 @@ type BanUserMenuProps = {
 
 export default function BanUserMenu({ user, align = 'left' }: BanUserMenuProps) {
   const { busy, error, run, clearError } = useAction()
-  const [ban, setBan] = useState(() => knownBans.get(user.id))
+  const status = useApi((signal) => getBanStatus(user.id, { signal }), [user.id])
+  const [changed, setChanged] = useState<Ban>()
+  const loadedBan: Ban | undefined =
+    status.status !== 'ready' ? undefined : status.data && { until: status.data.permanent ? undefined : Date.parse(status.data.blockedUntil ?? '') }
+  const ban = changed !== undefined ? changed : loadedBan
+  const unknown = changed === undefined && status.status === 'error'
   const [open, setOpen] = useState(false)
   const [modal, setModal] = useState<({ kind: 'ban' } & Duration) | { kind: 'unban' }>()
   const [reason, setReason] = useState('')
@@ -65,10 +65,8 @@ export default function BanUserMenu({ user, align = 'left' }: BanUserMenuProps) 
     clearError()
   }
 
-  const remember = (next: Ban | undefined) => {
-    if (next) knownBans.set(user.id, next)
-    else knownBans.delete(user.id)
-    setBan(next)
+  const remember = (next: Ban) => {
+    setChanged(next)
     close()
   }
 
@@ -89,6 +87,7 @@ export default function BanUserMenu({ user, align = 'left' }: BanUserMenuProps) 
           size="sm"
           variant="danger"
           icon="block"
+          disabled={ban === undefined && status.status === 'loading'}
           aria-haspopup="menu"
           aria-expanded={open}
           aria-controls={open ? menuId : undefined}
@@ -133,6 +132,7 @@ export default function BanUserMenu({ user, align = 'left' }: BanUserMenuProps) 
               {option.label}
             </button>
           ))}
+          {unknown && (
           <button
             type="button"
             role="menuitem"
@@ -145,6 +145,7 @@ export default function BanUserMenu({ user, align = 'left' }: BanUserMenuProps) 
             <span aria-hidden="true" className="material-symbols-outlined text-[18px]">lock_open</span>
             განბლოკვა
           </button>
+          )}
         </div>
       )}
 
@@ -191,7 +192,7 @@ export default function BanUserMenu({ user, align = 'left' }: BanUserMenuProps) 
           onClose={close}
           busy={busy}
           error={error}
-          onSubmit={() => void run(() => unbanUser(user.id), () => remember(undefined))}
+          onSubmit={() => void run(() => unbanUser(user.id), () => remember(null))}
         >
           <ModalTarget title={user.name} detail={user.email} />
           <p className="text-on-surface-variant">მომხმარებელი ისევ შეძლებს სისტემაში შესვლას.</p>

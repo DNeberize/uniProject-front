@@ -1,11 +1,11 @@
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { getMaterial, uploaderName } from '../api/materials.ts'
-import { removeMaterial } from '../api/moderation.ts'
+import { uploaderName } from '../api/materials.ts'
+import { acceptReports, dismissReports, getReportedMaterial } from '../api/moderation.ts'
 import { useAction } from '../api/useAction.ts'
 import { useApi } from '../api/useApi.ts'
+import { useReportReasonLabel } from '../api/useReportReasons.ts'
 import { MODERATOR_ROLES } from '../auth/roles.ts'
-import { useActor } from '../auth/useActor.ts'
 import { useCurrentUser } from '../auth/useCurrentUser.ts'
 import PageContainer from '../components/layout/PageContainer.tsx'
 import RequireRole from '../components/layout/RequireRole.tsx'
@@ -19,7 +19,6 @@ import ConfirmDeleteModal from '../components/ui/ConfirmDeleteModal.tsx'
 import Modal from '../components/ui/Modal.tsx'
 import ModalTarget from '../components/ui/ModalTarget.tsx'
 import { materialPath, ROUTES } from '../config/routes.ts'
-import { dismissReports, materialDeleted, SHOW_REPORT_MOCKS, useAdminData } from '../mocks/admin.ts'
 import { checkFileLink } from '../utils/file.ts'
 import { dateFormat, timeFormat } from '../utils/format.ts'
 
@@ -35,19 +34,21 @@ export default function ReportReviewPage() {
 
 const dateTime = (iso: string) => `${dateFormat.format(new Date(iso))}, ${timeFormat.format(new Date(iso))}`
 
-/** A reported material: the material, its file, deleting and banning come from the API, the reports are still samples. */
 function ReportReview() {
   const { id } = useParams()
   const materialId = Number(id)
-  const { reports } = useAdminData()
   const { user } = useCurrentUser()
-  const loaded = useApi((signal) => getMaterial(materialId, { signal }), [materialId])
+  const loaded = useApi((signal) => getReportedMaterial(materialId, { signal }), [materialId])
+  const reasonLabel = useReportReasonLabel()
   const { busy, error, run, clearError } = useAction()
-  const actor = useActor()
   const navigate = useNavigate()
   const [modal, setModal] = useState<'delete' | 'dismiss'>()
 
   const backToList = () => navigate(REPORTS_TAB)
+  const closeModal = () => {
+    setModal(undefined)
+    clearError()
+  }
 
   const backLink = (
     <Link
@@ -78,20 +79,20 @@ function ReportReview() {
   }
 
   const material = loaded.data
-  if (!material) {
+  const complaints = (material?.reports ?? [])
+    .filter((report) => report.status === 'PENDING')
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+
+  if (!material || complaints.length === 0) {
     return (
       <>
         {backLink}
-        <PageContainer title="მასალა ვერ მოიძებნა" subtitle="შეიძლება ის უკვე წაშალეს ან ბმული არასწორია." />
+        <PageContainer title="საჩივარი სიაში აღარ არის" subtitle="შეიძლება ის უკვე განიხილეს ან ბმული არასწორია." />
       </>
     )
   }
 
-  const fileLink = checkFileLink(material.fileUrl)
-  const complaints = reports
-    .filter((item) => item.material.id === material.id)
-    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
-  const reasons = [...new Set(complaints.map((item) => item.reason))]
+  const fileLink = checkFileLink(material.downloadUrl)
 
   return (
     <>
@@ -104,33 +105,26 @@ function ReportReview() {
                 <h2 className="flex items-center gap-space-sm font-headline text-headline-md text-ink">
                   <span aria-hidden="true" className="material-symbols-outlined text-[24px] text-error">flag</span>
                   საჩივრები
-                  <span className="rounded bg-sticky px-2 py-0.5 font-code text-code-sm font-semibold text-on-sticky">{SHOW_REPORT_MOCKS ? complaints.length : '…'}</span>
+                  <span className="rounded bg-sticky px-2 py-0.5 font-code text-code-sm font-semibold text-on-sticky">{complaints.length}</span>
                 </h2>
-                {SHOW_REPORT_MOCKS ? (
-                  <p className="mt-space-md rounded border border-status-pending-border bg-status-pending-bg px-space-md py-2.5 text-body-md text-status-pending">
-                    ეს საჩივრები სანიმუშოა და მხოლოდ ლოკალურად ჩანს. მასალა ნამდვილია: წაშლა და დაბლოკვა რეალურად შესრულდება.
-                  </p>
-                ) : (
-                  <p className="mt-space-md text-on-surface-variant">საჩივრების დეტალები მალე დაემატება.</p>
-                )}
                 <ul className="mt-space-md grid gap-space-md">
                   {complaints.map((item) => (
                     <li key={item.id} className="rounded-lg border border-outline-variant border-l-4 border-l-error bg-surface-container-low px-space-md py-3">
                       <div className="flex flex-wrap items-center justify-between gap-space-sm">
                         <span className="rounded-full border border-status-rejected-border bg-status-rejected-bg px-2.5 py-0.5 font-label text-label-sm text-status-rejected">
-                          {item.reason}
+                          {reasonLabel(item.reason)}
                         </span>
                         <time dateTime={item.createdAt} className="text-body-sm text-secondary">
                           {dateTime(item.createdAt)}
                         </time>
                       </div>
-                      {item.comment ? (
-                        <p className="mt-2 whitespace-pre-line text-ink">{item.comment}</p>
+                      {item.details ? (
+                        <p className="mt-2 whitespace-pre-line text-ink">{item.details}</p>
                       ) : (
                         <p className="mt-2 text-body-sm text-secondary italic">განმარტება არ დაუწერია.</p>
                       )}
                       <p className="mt-2 text-body-sm text-secondary">
-                        გამომგზავნი: <span className="font-medium text-on-surface-variant">{item.reporter.name}</span> ({item.reporter.email})
+                        გამომგზავნი: <span className="font-medium text-on-surface-variant">{uploaderName(item.reporter)}</span> ({item.reporter.email})
                       </p>
                     </li>
                   ))}
@@ -173,6 +167,7 @@ function ReportReview() {
                 <Detail label="ატვირთვის თარიღი">
                   <time dateTime={material.createdAt}>{dateTime(material.createdAt)}</time>
                 </Detail>
+                <Detail label="ფაკულტეტი">{material.facultyName}</Detail>
                 <Detail label="საგანი">{material.subjectName}</Detail>
                 {material.tags.length > 0 && (
                   <Detail label="თაგები">
@@ -200,11 +195,9 @@ function ReportReview() {
                 <Button variant="primary" icon="delete" onClick={() => setModal('delete')}>
                   მასალის წაშლა
                 </Button>
-                {complaints.length > 0 && (
-                  <Button variant="approve" icon="check" onClick={() => setModal('dismiss')}>
-                    მასალა რჩება, საჩივრის დახურვა
-                  </Button>
-                )}
+                <Button variant="approve" icon="check" onClick={() => setModal('dismiss')}>
+                  მასალა რჩება, საჩივრის დახურვა
+                </Button>
               </div>
             </Sheet>
           </div>
@@ -216,22 +209,11 @@ function ReportReview() {
           title="მასალის წაშლა"
           name={material.title}
           detail={`ამტვირთავი: ${uploaderName(material.uploader)}`}
-          warning="მასალა სამუდამოდ წაიშლება და მასზე ყველა საჩივარი დაიხურება."
+          warning="საჩივარი დადასტურდება, მასალა წაიშლება და სტუდენტები ვეღარ ნახავენ."
           busy={busy}
           error={error}
-          onClose={() => {
-            setModal(undefined)
-            clearError()
-          }}
-          onConfirm={() =>
-            void run(
-              () => removeMaterial(material.id),
-              () => {
-                materialDeleted(material, actor, reasons.join(', '))
-                backToList()
-              },
-            )
-          }
+          onClose={closeModal}
+          onConfirm={() => void run(() => acceptReports(complaints), backToList)}
         />
       )}
 
@@ -241,14 +223,13 @@ function ReportReview() {
           icon="check"
           action="დახურვა"
           actionIcon="check"
-          onClose={() => setModal(undefined)}
-          onSubmit={() => {
-            dismissReports(material, actor)
-            backToList()
-          }}
+          busy={busy}
+          error={error}
+          onClose={closeModal}
+          onSubmit={() => void run(() => dismissReports(complaints), backToList)}
         >
           <ModalTarget title={material.title} detail={`საჩივრები: ${complaints.length}`} />
-          <p className="text-on-surface-variant">მასალა საიტზე დარჩება, საჩივრები კი სიიდან გაქრება.</p>
+          <p className="text-on-surface-variant">მასალა საიტზე დარჩება, საჩივრები კი უარყოფილად მოინიშნება.</p>
         </Modal>
       )}
     </>

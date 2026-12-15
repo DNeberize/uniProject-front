@@ -1,9 +1,7 @@
 type LegalSectionProps = {
   title: string
-  /** Paragraphs shown before the list. */
   text?: string | readonly string[]
   items?: readonly string[]
-  /** A closing paragraph after the list. */
   note?: string
 }
 

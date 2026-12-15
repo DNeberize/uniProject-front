@@ -6,7 +6,6 @@ import AvatarUpload from './AvatarUpload.tsx'
 
 const dateFormat = new Intl.DateTimeFormat('ka-GE', { day: 'numeric', month: 'short', year: 'numeric' })
 
-/** The signed-in user's details on a taped white sheet: avatar, name, role, email, join date. */
 export default function ProfileCard() {
   const { status, user } = useCurrentUser()
 

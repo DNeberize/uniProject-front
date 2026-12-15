@@ -16,15 +16,9 @@ const send = (path: string, init?: RequestInit) =>
     headers: { Accept: 'application/json', ...init?.headers },
   })
 
-/** GETs started before the first render (see prefetchGet), waiting to be picked up by the first matching call */
 const early = new Map<string, { response: Promise<Response>; at: number }>()
-/** An early response older than this is not reused: the page did not ask for it in time */
 const EARLY_TTL_MS = 15_000
 
-/**
- * Starts a GET now so its response is already on the way when the page asks for it. Used by main.tsx to
- * fetch the landing page's data while the fonts load. The next plain GET of the same path takes it over (once).
- */
 export function prefetchGet(path: string) {
   if (!early.has(path)) early.set(path, { response: send(path), at: performance.now() })
 }
@@ -44,12 +38,8 @@ async function request(path: string, init?: RequestInit) {
   return response
 }
 
-/**
- * The backend's dates (createdAt, reviewedAt) are UTC, but most come without a time zone, so the browser
- * would read them as local time. Marks those as UTC; dates that already have a zone stay as they are.
- */
 const markUtc = (key: string, value: unknown) =>
-  key.endsWith('At') && typeof value === 'string' && /T[\d:.]+$/.test(value) ? `${value}Z` : value
+  /(At|Until)$/.test(key) && typeof value === 'string' && /T[\d:.]+$/.test(value) ? `${value}Z` : value
 
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await request(path, init)
@@ -59,12 +49,10 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
   return JSON.parse(await response.text(), markUtc) as T
 }
 
-/** For endpoints that answer with an empty body (e.g. the like toggle) */
 export async function apiSend(path: string, init?: RequestInit): Promise<void> {
   await request(path, init)
 }
 
-/** PUT a file straight to a presigned S3 link. Not through apiFetch: it is not our API and returns no JSON. */
 export async function putToStorage(uploadUrl: string, file: File, contentType: string) {
   const response = await fetch(uploadUrl, { method: 'PUT', body: file, headers: { 'Content-Type': contentType } })
   if (!response.ok) throw new ApiError(response.status, `PUT to storage failed with ${response.status}`)

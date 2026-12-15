@@ -10,15 +10,12 @@ type NameModalProps = {
   icon: string
   label: string
   placeholder: string
-  /** The item being edited; leave out to add a new one */
   item?: TaxonomyItem
-  /** Names already taken */
   existing: readonly TaxonomyItem[]
   onSave: (name: string) => void
   onClose: () => void
 }
 
-/** Adds or renames something that only has a name: a faculty or a tag. */
 export default function NameModal({ title, icon, label, placeholder, item, existing, onSave, onClose }: NameModalProps) {
   const [name, setName] = useState(item?.name ?? '')
   const [error, setError] = useState<string>()

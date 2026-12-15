@@ -17,20 +17,17 @@ import NameModal from './NameModal.tsx'
 import PanelHeader from './PanelHeader.tsx'
 import SubjectModal from './SubjectModal.tsx'
 
-// Without an item the "save" modals add a new one
 type OpenModal =
   | { kind: 'save-faculty' | 'save-tag'; item?: TaxonomyItem }
   | { kind: 'save-subject'; item?: TaxonomySubject }
   | { kind: 'delete-faculty' | 'delete-tag'; item: TaxonomyItem }
   | { kind: 'delete-subject'; item: TaxonomySubject }
 
-/** Category management: the faculty → subject tree and the tags, each with add, edit and delete. */
 export default function TaxonomyTab() {
   const { faculties, subjects, tags } = useAdminData()
   const [modal, setModal] = useState<OpenModal>()
 
   const close = () => setModal(undefined)
-  /** Runs the change and closes the modal */
   const done = (change: () => void) => {
     change()
     close()
@@ -78,7 +75,6 @@ export default function TaxonomyTab() {
               {own.length > 0 && (
                 <ul className="mr-3 mb-3 ml-[23px] sm:ml-[31px]">
                   {own.map((subject) => (
-                    // Branch lines: the vertical one stops at the last subject
                     <li
                       key={subject.id}
                       className="relative flex min-h-11 items-center justify-between gap-space-sm pl-7 before:absolute before:top-1/2 before:left-0 before:w-[18px] before:border-t-2 before:border-outline after:absolute after:inset-y-0 after:left-0 after:border-l-2 after:border-outline last:after:bottom-1/2"

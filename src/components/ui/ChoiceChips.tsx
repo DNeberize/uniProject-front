@@ -4,7 +4,6 @@ type ChoiceChipsProps = {
   onToggle: (option: string) => void
 }
 
-/** Pill buttons that can be switched on and off; the chosen ones turn into sticky notes. */
 export default function ChoiceChips({ options, selected, onToggle }: ChoiceChipsProps) {
   return (
     <div className="flex flex-wrap gap-space-sm">

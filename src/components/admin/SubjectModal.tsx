@@ -6,7 +6,6 @@ import Modal from '../ui/Modal.tsx'
 import { nameError } from './nameError.ts'
 
 type SubjectModalProps = {
-  /** The subject being edited; leave out to add a new one */
   subject?: TaxonomySubject
   faculties: readonly TaxonomyItem[]
   subjects: readonly TaxonomySubject[]
@@ -14,7 +13,6 @@ type SubjectModalProps = {
   onClose: () => void
 }
 
-/** Adds a subject to a faculty, renames it or moves it to another faculty. */
 export default function SubjectModal({ subject, faculties, subjects, onSave, onClose }: SubjectModalProps) {
   const [facultyId, setFacultyId] = useState(subject ? String(subject.facultyId) : '')
   const [name, setName] = useState(subject?.name ?? '')

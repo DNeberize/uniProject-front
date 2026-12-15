@@ -19,7 +19,6 @@ import Tape from '../components/notebook/Tape.tsx'
 import { ROUTES } from '../config/routes.ts'
 import NotFoundPage from './NotFoundPage.tsx'
 
-// Tag chips cycle through soft marker colours, like in the Stitch design
 const TAG_COLORS = [
   'border-status-pending-border bg-status-pending-bg text-status-pending',
   'border-pen/30 bg-pen/5 text-pen',
@@ -70,7 +69,6 @@ export default function MaterialDetailsPage() {
             <Tape className="-top-3 left-1/2 w-24 -translate-x-1/2 -rotate-1" />
             <BookmarkButton materialId={material.id} initialSaved={material.isMyFavorite} />
 
-            {/* Right padding keeps the like button clear of the bookmark ribbon */}
             <div className="flex flex-wrap items-center justify-between gap-space-sm pr-8 sm:pr-4">
               <span className="rounded border border-outline bg-surface-container-low px-2.5 py-1 font-label text-label-md text-ink">
                 {material.subjectName}
@@ -229,8 +227,6 @@ function BrokenFile({ expired }: { expired: boolean }) {
 
 function DetailsSkeleton() {
   return (
-    // The loaded page (details + file preview) is always taller than the screen, so the skeleton reserves
-    // a screenful too: otherwise the footer sits in view while loading and then jumps down (layout shift).
     <div className="min-h-dvh">
       <div aria-busy="true" aria-label="იტვირთება…" className="sheet mt-space-lg grid animate-pulse gap-space-md px-space-lg pb-space-lg pt-space-xl sm:px-space-xl">
         <div className="h-6 w-40 rounded bg-surface-container-high" />

@@ -7,7 +7,6 @@ import UserAvatar from '../UserAvatar.tsx'
 import BookmarkButton from './BookmarkButton.tsx'
 import LikeButton from './LikeButton.tsx'
 
-// Cards sit slightly crooked on the page, like sheets dropped on a desk; they straighten on hover.
 const TILTS = ['-rotate-[0.6deg]', 'rotate-[0.5deg]', 'rotate-[0.3deg]', '-rotate-[0.4deg]']
 
 type MaterialCardProps = {
@@ -55,7 +54,6 @@ export default function MaterialCard({ material, index = 0, saved = material.isM
         </ul>
       )}
 
-      {/* Pushes the footer to the bottom of the card, but always leaves some air above it */}
       <div aria-hidden="true" className="min-h-space-md flex-1" />
 
       <div className="flex items-end justify-between gap-space-sm border-t border-dashed border-outline pt-space-md">

@@ -4,12 +4,10 @@ type FieldProps = {
   id: string
   label: string
   optional?: boolean
-  /** Shown under the field; give the control aria-describedby={`${id}-error`} */
   error?: string
   children: ReactNode
 }
 
-/** Label, control and error message of one form field in a modal. */
 export default function Field({ id, label, optional = false, error, children }: FieldProps) {
   return (
     <div>

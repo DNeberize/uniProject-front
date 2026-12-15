@@ -15,7 +15,6 @@ type RejectModalProps = {
   onClose: () => void
 }
 
-/** Rejects the upload with one of the backend's reasons and, optionally, the moderator's own words. */
 export default function RejectModal({ material, onRejected, onClose }: RejectModalProps) {
   const reasons = useApi((signal) => getRejectionReasons({ signal }), [])
   const { busy, error, run } = useAction()

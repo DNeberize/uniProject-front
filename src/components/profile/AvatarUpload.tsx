@@ -13,11 +13,9 @@ import { avatarColors, userInitials } from '../../utils/avatar.ts'
 import { cropToSquare } from '../../utils/cropImage.ts'
 import { useAfterFirstPaint } from '../../utils/firstPaint.ts'
 import Tape from '../notebook/Tape.tsx'
-// The cropper library is only needed after an image is picked: load it when the file picker opens
 const loadCropDialog = () => import('./AvatarCropDialog.tsx')
 const AvatarCropDialog = lazy(loadCropDialog)
 
-/** Long enough for the eraser to visibly wipe the photo even when the request is instant */
 const ERASE_MS = 1100
 
 const CRUMBS = [
@@ -28,24 +26,16 @@ const CRUMBS = [
   { left: '70%', x: '8px', delay: '0.7s' },
 ]
 
-/**
- * The profile's round avatar. Click it to pick an image, crop it in a dialog, and it is uploaded
- * and set right away. The eraser pinned to its corner puts back the default avatar, after a
- * sticky-note "are you sure?" and a little scrubbing animation.
- */
 export default function AvatarUpload({ user }: { user: AuthUser }) {
   const input = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState<'upload' | 'remove'>()
   const [error, setError] = useState<string>()
-  /** Object URL of the picked image while the crop dialog is open */
   const [picked, setPicked] = useState<string>()
-  /** Object URL of the cropped image while it uploads */
   const [preview, setPreview] = useState<string>()
   const [confirming, setConfirming] = useState(false)
   const confirmBox = useRef<HTMLDivElement>(null)
   const eraserButton = useRef<HTMLButtonElement>(null)
 
-  // The sticky note closes on Escape or a click anywhere else
   useEffect(() => {
     if (!confirming) return
     const onPointer = (event: PointerEvent) => {
@@ -73,7 +63,7 @@ export default function AvatarUpload({ user }: { user: AuthUser }) {
 
   const onPick = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
-    event.target.value = '' // so picking the same file again still fires change
+    event.target.value = ''
     if (!file) return
 
     if (!(AVATAR_TYPES as readonly string[]).includes(file.type)) {
@@ -124,7 +114,6 @@ export default function AvatarUpload({ user }: { user: AuthUser }) {
 
   const own = customAvatar(user)
   const src = preview ?? own
-  // The S3 photo is requested after the first paint (see UserAvatar); a local crop preview shows at once
   const painted = useAfterFirstPaint()
   const erasing = busy === 'remove'
 
@@ -199,9 +188,6 @@ export default function AvatarUpload({ user }: { user: AuthUser }) {
         )}
 
         {confirming && (
-          // .sticky-note forces position: relative, so an outer box does the absolute positioning:
-          // centred under the avatar on phones, hanging from its left edge next to the details on wider screens
-          // Typography matches the app's StickyNote: Caveat (font-hand) has no Georgian glyphs, so it is not used here
           <div className="absolute top-full left-1/2 z-30 mt-4 w-64 -translate-x-1/2 sm:-left-2 sm:translate-x-0">
             <div
               ref={confirmBox}

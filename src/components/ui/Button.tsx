@@ -9,7 +9,6 @@ const VARIANTS = {
 }
 
 const SIZES = {
-  // 44px tall on phones and tablets, where it is a touch target
   sm: 'min-h-11 px-3 text-label-md xl:min-h-9',
   md: 'min-h-11 px-[18px] text-body-md',
 }

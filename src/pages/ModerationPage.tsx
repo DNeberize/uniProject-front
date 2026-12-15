@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
-import { approveMaterial, getPendingMaterials, type PendingMaterial } from '../api/moderation.ts'
+import { approveMaterial, getPendingMaterials, getReports, type PendingMaterial, type ReportListItem } from '../api/moderation.ts'
 import { useAction } from '../api/useAction.ts'
-import { useApi } from '../api/useApi.ts'
+import { useApi, type ApiState } from '../api/useApi.ts'
+import { useReportReasonLabel } from '../api/useReportReasons.ts'
 import { MODERATOR_ROLES } from '../auth/roles.ts'
 import PageContainer from '../components/layout/PageContainer.tsx'
 import RequireRole from '../components/layout/RequireRole.tsx'
@@ -12,7 +13,6 @@ import ReportRow from '../components/moderation/ReportRow.tsx'
 import Tape from '../components/notebook/Tape.tsx'
 import ProfileTabs from '../components/profile/ProfileTabs.tsx'
 import ErrorNote from '../components/ui/ErrorNote.tsx'
-import { groupReports, SHOW_REPORT_MOCKS, useAdminData } from '../mocks/admin.ts'
 
 type ModerationTab = 'pending' | 'reports'
 
@@ -25,18 +25,17 @@ export default function ModerationPage() {
 }
 
 function Moderation() {
-  const { reports } = useAdminData()
   const loaded = useApi((signal) => getPendingMaterials({ signal }), [])
-  // Approved or rejected here: off the list at once, without loading it again
   const [decided, setDecided] = useState<ReadonlySet<number>>(new Set())
   const pending = loaded.data?.filter((material) => !decided.has(material.id))
   const [params, setParams] = useSearchParams()
   const tab: ModerationTab = params.get('tab') === 'reports' ? 'reports' : 'pending'
-  const reported = groupReports(reports)
+  const reports = useApi((signal) => getReports({ signal }), [])
+  const reportedCount = reports.data && groupByMaterial(reports.data).length
 
   const tabs = [
     { id: 'pending' as const, label: 'მოლოდინში მყოფი ატვირთვები', shortLabel: 'ატვირთვები', icon: 'pending_actions', count: pending?.length },
-    { id: 'reports' as const, label: 'საჩივრები', shortLabel: 'საჩივრები', icon: 'flag', count: SHOW_REPORT_MOCKS ? reported.length : undefined },
+    { id: 'reports' as const, label: 'საჩივრები', shortLabel: 'საჩივრები', icon: 'flag', count: reportedCount },
   ]
 
   return (
@@ -49,7 +48,7 @@ function Moderation() {
         >
           <Tape variant="striped" className="-top-3 right-8 hidden rotate-6 lg:block" />
           {tab === 'reports' ? (
-            <Reports reported={reported} />
+            <Reports loaded={reports} />
           ) : pending ? (
             <PendingUploads pending={pending} onDecided={(id) => setDecided((current) => new Set(current).add(id))} />
           ) : loaded.status === 'error' ? (
@@ -112,12 +111,19 @@ function PendingUploads({ pending, onDecided }: { pending: PendingMaterial[]; on
   )
 }
 
-function Reports({ reported }: { reported: ReturnType<typeof groupReports> }) {
-  if (!SHOW_REPORT_MOCKS) {
-    return <Empty icon="flag" title="საჩივრების სია მალე დაემატება" text="სტუდენტების საჩივრები აქ გამოჩნდება." />
+function Reports({ loaded }: { loaded: ApiState<ReportListItem[]> }) {
+  const reasonLabel = useReportReasonLabel()
+
+  if (!loaded.data) {
+    return loaded.status === 'error' ? (
+      <Empty icon="warning" title="საჩივრები ვერ ჩაიტვირთა" text="განაახლე გვერდი ან სცადე ცოტა ხანში." />
+    ) : (
+      <p aria-busy="true" className="py-20 text-center font-hand text-[22px] text-secondary">იტვირთება...</p>
+    )
   }
 
-  if (reported.length === 0) {
+  const groups = groupByMaterial(loaded.data)
+  if (groups.length === 0) {
     return <Empty icon="verified" title="საჩივრები არ არის" text="სტუდენტების საჩივრები აქ გამოჩნდება." />
   }
 
@@ -126,7 +132,7 @@ function Reports({ reported }: { reported: ReturnType<typeof groupReports> }) {
       <thead>
         <tr>
           <th scope="col">მასალა</th>
-          <th scope="col">ამტვირთავი</th>
+          <th scope="col">გამომგზავნი</th>
           <th scope="col">მიზეზი</th>
           <th scope="col">საჩივრები</th>
           <th scope="col">ბოლო საჩივარი</th>
@@ -134,12 +140,22 @@ function Reports({ reported }: { reported: ReturnType<typeof groupReports> }) {
         </tr>
       </thead>
       <tbody>
-        {reported.map((group) => (
-          <ReportRow key={group.material.id} material={group.material} reports={group.reports} />
+        {groups.map((reports) => (
+          <ReportRow key={reports[0].id} reports={reports} reasonLabel={reasonLabel} />
         ))}
       </tbody>
     </table>
   )
+}
+
+function groupByMaterial(reports: ReportListItem[]) {
+  const newestFirst = [...reports].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+  const groups = new Map<string, ReportListItem[]>()
+  for (const report of newestFirst) {
+    const key = report.materialId === undefined ? `report-${report.id}` : `material-${report.materialId}`
+    groups.set(key, [...(groups.get(key) ?? []), report])
+  }
+  return [...groups.values()]
 }
 
 function Empty({ icon, title, text }: { icon: string; title: string; text: ReactNode }) {

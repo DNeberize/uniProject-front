@@ -27,7 +27,6 @@ export default function ModerationReviewPage() {
   )
 }
 
-/** A pending upload opened for checking: the file, its details and the decision. */
 function Review() {
   const { id } = useParams()
   const materialId = Number(id)

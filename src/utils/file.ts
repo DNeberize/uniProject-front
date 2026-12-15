@@ -2,7 +2,6 @@ export const fileExtension = (url: string) => new URL(url, window.location.href)
 
 export type FileLink = { state: 'ok'; url: string } | { state: 'broken' } | { state: 'expired' }
 
-/** Whether a material's file can be opened: old test data has no real file, and presigned S3 links expire. */
 export function checkFileLink(fileUrl: string | undefined): FileLink {
   let url: URL
   try {

@@ -1,11 +1,9 @@
 type PaginationProps = {
-  /** Zero-based, like the API */
   page: number
   totalPages: number
   onChange: (page: number) => void
 }
 
-/** "← page 2 / 5 →" pager, styled like the page turner on the material details sheet. */
 export default function Pagination({ page, totalPages, onChange }: PaginationProps) {
   const go = (next: number) => {
     onChange(next)

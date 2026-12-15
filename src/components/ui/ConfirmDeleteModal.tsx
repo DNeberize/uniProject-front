@@ -3,10 +3,8 @@ import ModalTarget from './ModalTarget.tsx'
 
 type ConfirmDeleteModalProps = {
   title: string
-  /** What gets deleted */
   name: string
   detail?: string
-  /** First sentence of the warning, e.g. "თაგი სამუდამოდ წაიშლება." */
   warning: string
   busy?: boolean
   error?: string

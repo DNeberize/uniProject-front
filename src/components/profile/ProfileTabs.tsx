@@ -3,7 +3,6 @@ export type ProfileTabId = 'uploads' | 'saved'
 type ProfileTab<Id extends string> = {
   id: Id
   label: string
-  /** Shorter label for phones, so the tabs always fit side by side */
   shortLabel: string
   icon: string
   count?: number
@@ -15,10 +14,6 @@ type ProfileTabsProps<Id extends string> = {
   onChange: (id: Id) => void
 }
 
-/**
- * Notebook divider tabs that sit on top of the panel below them. On phones the tabs share the
- * width (equally if there are two) and use their short labels, so nothing ever scrolls sideways.
- */
 export default function ProfileTabs<Id extends string>({ tabs, active, onChange }: ProfileTabsProps<Id>) {
   return (
     <div role="tablist" className="flex items-end gap-1.5 px-1 sm:gap-2 sm:pl-3">
@@ -37,8 +32,6 @@ export default function ProfileTabs<Id extends string>({ tabs, active, onChange 
                 : 'border border-b-0 border-outline bg-surface-container-high px-2.5 py-2 text-body-sm font-semibold text-on-surface-variant hover:bg-surface-container-highest sm:px-5 sm:text-body-md'
             }`}
           >
-            {/* Icons only from tablet width up: phones need the room for the label (the wrapper hides
-                it, since the icon class sets its own display) */}
             <span aria-hidden="true" className="hidden sm:inline-flex">
               <span className={`material-symbols-outlined text-[18px] ${isActive ? 'icon-filled text-primary' : ''}`}>{tab.icon}</span>
             </span>

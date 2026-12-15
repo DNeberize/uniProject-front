@@ -7,7 +7,6 @@ import { HEADER_NAV, ROUTES } from '../../config/routes.ts'
 import MenuIcon from './MenuIcon.tsx'
 import UserMenu from './UserMenu.tsx'
 
-// The active page gets a highlighter swipe, like a marked line in a notebook.
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   [
     'rounded px-space-md py-2 font-label text-label-md transition-colors',
@@ -24,7 +23,6 @@ export default function Header() {
   const { user } = useCurrentUser()
   const nav = HEADER_NAV.filter((item) => !item.roles || hasRole(user, item.roles))
 
-  // Escape closes the mobile menu
   useEffect(() => {
     if (!menuOpen) return
     const onKeyDown = (event: KeyboardEvent) => {
@@ -83,7 +81,6 @@ export default function Header() {
         </div>
       </header>
 
-      {/* Mobile menu: slides down from under the header (z-40 sits below the header's z-50) */}
       <div
         aria-hidden="true"
         onClick={() => setMenuOpen(false)}

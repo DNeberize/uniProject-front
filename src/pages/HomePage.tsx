@@ -14,7 +14,6 @@ import Highlight from '../components/notebook/Highlight.tsx'
 import StickyNote from '../components/notebook/StickyNote.tsx'
 
 export default function HomePage() {
-  // Search state lives in the URL, so results can be shared and survive back/forward
   const [params, setParams] = useSearchParams()
   const { q, tags: selectedTags, sort, page } = homeSearch(params)
 

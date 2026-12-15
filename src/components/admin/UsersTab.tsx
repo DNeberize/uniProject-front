@@ -18,7 +18,6 @@ type OpenModal = { kind: 'role' | 'block' | 'delete'; user: ManagedUser }
 const userDetail = (user: ManagedUser) =>
   `${ROLE_LABELS[user.role]}, რეგისტრაცია: ${dateFormat.format(new Date(user.createdAt))}`
 
-/** User management: find a user by email, change their role, block or delete the account. */
 export default function UsersTab() {
   const { users } = useAdminData()
   const actor = useActor()
@@ -59,7 +58,6 @@ export default function UsersTab() {
           </thead>
           <tbody>
             {found.map((user) => {
-              // Nobody can lock themselves out
               const isSelf = user.email === actor.email
               return (
                 <tr key={user.id}>

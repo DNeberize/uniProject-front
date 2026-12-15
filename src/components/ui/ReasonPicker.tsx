@@ -7,12 +7,10 @@ import ErrorNote from './ErrorNote.tsx'
 type ReasonPickerProps = {
   label: string
   reasons: ApiState<ReasonOption[]>
-  /** Code of the chosen reason, '' when none is */
   value: string
   onChange: (code: string) => void
 }
 
-/** One choice out of the reasons the backend offers. */
 export default function ReasonPicker({ label, reasons, value, onChange }: ReasonPickerProps) {
   const labelId = useId()
   const options = reasons.data ?? []

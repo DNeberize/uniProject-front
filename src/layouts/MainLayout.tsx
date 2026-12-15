@@ -2,7 +2,6 @@ import { Outlet } from 'react-router'
 import Footer from '../components/layout/Footer.tsx'
 import Header from '../components/layout/Header.tsx'
 
-// On large screens the content area gets the red notebook margin line on its left.
 export default function MainLayout() {
   return (
     <div className="flex min-h-dvh flex-col">

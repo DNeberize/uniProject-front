@@ -1,19 +1,12 @@
-/*
- * Hand-drawn pen doodles. Each path has pathLength="1" so the `.doodle` CSS
- * can draw it in on mount. Colour follows `currentColor` (text-pen, text-primary...).
- * All are decorative and hidden from screen readers.
- */
 import type { CSSProperties } from 'react'
 
 type DoodleProps = {
   className?: string
-  /** Delay before the stroke starts drawing, in seconds. */
   delay?: number
 }
 
 const delayStyle = (delay = 0) => ({ '--draw-delay': `${delay}s` }) as CSSProperties
 
-/** Wobbly red-pen underline. Stretch it under a heading with absolute positioning. */
 export function Underline({ className = '', delay = 0.3 }: DoodleProps) {
   return (
     <svg
@@ -47,11 +40,6 @@ export function Bulb({ className = '', delay = 0 }: DoodleProps) {
   )
 }
 
-/**
- * Curved arrow pointing right. Flip with `-scale-x-100` to point left.
- * The stroke is in viewBox units (200 wide), so it thins out as the arrow shrinks: pass a
- * heavier `strokeWidth` for small arrows to keep the pen line about 2px on screen.
- */
 export function Arrow({ className = '', delay = 0, strokeWidth }: DoodleProps & { strokeWidth?: number }) {
   return (
     <svg aria-hidden="true" viewBox="0 0 200 120" className={`doodle ${className}`} style={{ ...delayStyle(delay), strokeWidth }}>
@@ -61,7 +49,6 @@ export function Arrow({ className = '', delay = 0, strokeWidth }: DoodleProps & 
   )
 }
 
-/** Hand-drawn checkbox; `checked` draws a tick through it. */
 export function Check({ checked = false, className = '', delay = 0 }: DoodleProps & { checked?: boolean }) {
   return (
     <svg aria-hidden="true" viewBox="0 0 18 18" className={`doodle ${className}`} style={delayStyle(delay)}>

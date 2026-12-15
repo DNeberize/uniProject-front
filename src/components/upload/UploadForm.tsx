@@ -15,7 +15,6 @@ const STEP_LABELS: Record<UploadStep, string> = {
   confirm: 'დადასტურება...',
 }
 
-/** Turns a failed upload into a message for the user; the full error also goes to the console. */
 function uploadErrorMessage(error: unknown) {
   if (!(error instanceof UploadError)) return 'რაღაც შეცდომა მოხდა. სცადე თავიდან.'
 
@@ -25,7 +24,6 @@ function uploadErrorMessage(error: unknown) {
       ? 'ფაილის საცავში გაგზავნა ვერ მოხერხდა (ქსელი ან S3 CORS).'
       : 'სერვერთან კავშირი ვერ დამყარდა. შეამოწმე ინტერნეტი.'
   }
-  // S3 answers 403 when the link expired or the request doesn't match what it was signed for
   if (step === 'storage') {
     return status === 403
       ? 'ატვირთვის ბმული არავალიდურია ან ვადა გაუვიდა. სცადე თავიდან.'
@@ -63,7 +61,6 @@ export default function UploadForm({ onSubmitted }: UploadFormProps) {
   const [subjectId, setSubjectId] = useState('')
   const [tags, setTags] = useState<string[]>([])
 
-  // Lists from the backend: undefined while loading
   const [faculties, setFaculties] = useState<Faculty[]>()
   const [tagOptions, setTagOptions] = useState<Tag[]>()
   const [listsFailed, setListsFailed] = useState(false)
@@ -98,7 +95,6 @@ export default function UploadForm({ onSubmitted }: UploadFormProps) {
     setSubjects([])
     if (!id) return
 
-    // Ignore answers to older requests if the faculty is changed quickly
     const request = ++subjectsRequest.current
     setSubjectsLoading(true)
     getFacultySubjects(Number(id))
@@ -272,7 +268,6 @@ export default function UploadForm({ onSubmitted }: UploadFormProps) {
           </p>
         )}
 
-        {/* New tab, so reading the rules doesn't lose what's already filled in */}
         <p className="border-t border-dashed border-outline-variant pt-space-md text-body-md text-on-surface-variant">
           მასალის ატვირთვით ადასტურებ, რომ გაქვს მისი გაზიარების უფლება და ეთანხმები{' '}
           <Link to={ROUTES.uploadRules} target="_blank" className="pen-link text-primary">

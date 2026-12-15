@@ -9,13 +9,11 @@ import Button from '../ui/Button.tsx'
 
 type PendingRowProps = {
   material: PendingMaterial
-  /** Another decision is being sent */
   busy: boolean
   onApprove: () => void
   onReject: () => void
 }
 
-/** One pending upload: what it is, who sent it and when, and the three actions (view, approve, reject). */
 export default function PendingRow({ material, busy, onApprove, onReject }: PendingRowProps) {
   const uploadedAt = new Date(material.createdAt)
   const { format, sizeBytes } = material.fileMeta ?? {}

@@ -7,31 +7,22 @@ import IconButton from './IconButton.tsx'
 type ModalProps = {
   title: string
   icon: string
-  /** Label of the main button, which submits the form */
   action: string
   actionIcon?: string
-  /** The action is running: the dialog stays open and can't be submitted again */
   busy?: boolean
-  /** Why the action failed */
   error?: string
   onSubmit: () => void
   onClose: () => void
   children: ReactNode
 }
 
-/**
- * Taped sheet over the dimmed page, with "cancel" and one main button. Render it only while it is open.
- * A native <dialog> traps focus, closes on Escape and gives focus back to the button that opened it.
- */
 export default function Modal({ title, icon, action, actionIcon, busy = false, error, onSubmit, onClose, children }: ModalProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   const titleId = useId()
 
-  // Layout effect: its cleanup runs while the dialog is still in the page, which close() needs to return focus
   useLayoutEffect(() => {
     const element = dialog.current
     element?.showModal()
-    // Start in the form rather than on the close button
     element?.querySelector<HTMLElement>('input:checked, input:not([type=radio]), select:enabled, textarea')?.focus()
     return () => element?.close()
   }, [])

@@ -1,17 +1,19 @@
 import { Link } from 'react-router'
+import type { ReportListItem } from '../../api/moderation.ts'
 import { reportPath } from '../../config/routes.ts'
-import type { MaterialReport, ReportedMaterial } from '../../mocks/admin.ts'
 import { dateFormat, timeFormat } from '../../utils/format.ts'
 
 type ReportRowProps = {
-  material: ReportedMaterial
-  reports: MaterialReport[]
+  reports: ReportListItem[]
+  reasonLabel: (code: string) => string
 }
 
-export default function ReportRow({ material, reports }: ReportRowProps) {
-  const latest = reports.reduce((a, b) => (Date.parse(a.createdAt) >= Date.parse(b.createdAt) ? a : b))
+export default function ReportRow({ reports, reasonLabel }: ReportRowProps) {
+  const [latest] = reports
   const reportedAt = new Date(latest.createdAt)
   const reasons = [...new Set(reports.map((item) => item.reason))]
+  const reporters = [...new Set(reports.map((item) => item.reporter))]
+  const title = latest.materialTitle ?? (latest.materialId ? `მასალა #${latest.materialId}` : 'უცნობი მასალა')
 
   return (
     <tr>
@@ -21,14 +23,12 @@ export default function ReportRow({ material, reports }: ReportRowProps) {
             flag
           </span>
           <div className="min-w-0">
-            <p className="font-semibold text-ink">{material.title}</p>
-            <p className="text-body-sm text-secondary">{material.subjectName}</p>
+            <p className="font-semibold text-ink">{title}</p>
+            {latest.details && <p className="line-clamp-2 text-body-sm text-secondary">„{latest.details}“</p>}
           </div>
         </div>
       </td>
-      <td data-label="ამტვირთავი" className="xl:whitespace-nowrap">
-        {material.uploader.name}
-      </td>
+      <td data-label="გამომგზავნი">{reporters.join(', ')}</td>
       <td data-label="მიზეზი">
         <span className="flex flex-wrap gap-1">
           {reasons.map((reason) => (
@@ -36,7 +36,7 @@ export default function ReportRow({ material, reports }: ReportRowProps) {
               key={reason}
               className="rounded-full border border-status-rejected-border bg-status-rejected-bg px-2.5 py-0.5 font-label text-label-sm text-status-rejected"
             >
-              {reason}
+              {reasonLabel(reason)}
             </span>
           ))}
         </span>
@@ -52,16 +52,18 @@ export default function ReportRow({ material, reports }: ReportRowProps) {
       </td>
       <td>
         <div className="flex pt-1 *:flex-1 sm:*:flex-none xl:justify-end xl:pt-0">
-          <Link
-            to={reportPath(material.id)}
-            aria-label={`განხილვა: ${material.title}`}
-            className="inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border border-outline bg-surface-container-lowest px-3 font-label text-label-md font-semibold text-ink transition-colors hover:border-ink xl:min-h-9"
-          >
-            განხილვა
-            <span aria-hidden="true" className="material-symbols-outlined text-[18px]">
-              arrow_forward
-            </span>
-          </Link>
+          {latest.materialId !== undefined && (
+            <Link
+              to={reportPath(latest.materialId)}
+              aria-label={`განხილვა: ${title}`}
+              className="inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border border-outline bg-surface-container-lowest px-3 font-label text-label-md font-semibold text-ink transition-colors hover:border-ink xl:min-h-9"
+            >
+              განხილვა
+              <span aria-hidden="true" className="material-symbols-outlined text-[18px]">
+                arrow_forward
+              </span>
+            </Link>
+          )}
         </div>
       </td>
     </tr>

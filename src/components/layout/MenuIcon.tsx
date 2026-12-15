@@ -1,4 +1,3 @@
-/** Three-line burger icon that folds into an X when `open`. The lines are drawn in currentColor. */
 export default function MenuIcon({ open }: { open: boolean }) {
   const line = 'absolute left-0.5 h-0.5 w-5 rounded-full bg-current transition-all duration-300 ease-in-out'
 

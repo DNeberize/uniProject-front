@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react'
 
 type SearchBarProps = {
-  /** The active query (from the URL); the input resets to it when it changes from outside */
   value: string
   onSearch: (query: string) => void
 }
@@ -10,7 +9,6 @@ export default function SearchBar({ value, onSearch }: SearchBarProps) {
   const [draft, setDraft] = useState(value)
   const [synced, setSynced] = useState(value)
 
-  // The query changed from outside (back button, "clear filters"): show it in the field
   if (value !== synced) {
     setSynced(value)
     setDraft(value)
@@ -31,7 +29,6 @@ export default function SearchBar({ value, onSearch }: SearchBarProps) {
         maxLength={100}
         onChange={(event) => {
           setDraft(event.target.value)
-          // Clearing the field (or pressing the native ✕) drops the search right away
           if (!event.target.value && value) onSearch('')
         }}
         aria-label="მასალების ძებნა"

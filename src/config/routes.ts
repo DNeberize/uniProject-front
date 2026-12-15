@@ -22,14 +22,12 @@ export const materialPath = (id: string | number) => `/materials/${id}`
 export const moderationPath = (id: string | number) => `/moderation/${id}`
 export const reportPath = (materialId: string | number) => `/moderation/reports/${materialId}`
 
-/** Legal pages, linked from the footer and from each other. */
 export const LEGAL_NAV = [
   { to: ROUTES.terms, label: 'წესები და პირობები' },
   { to: ROUTES.privacy, label: 'კონფიდენციალურობის პოლიტიკა' },
   { to: ROUTES.uploadRules, label: 'მასალის ატვირთვის წესები' },
 ] as const
 
-/** Links shown in the header navigation. Those with `roles` are only for these roles. */
 export const HEADER_NAV: readonly { to: string; label: string; roles?: readonly UserRole[] }[] = [
   { to: ROUTES.home, label: 'მთავარი' },
   { to: ROUTES.upload, label: 'მასალის ატვირთვა' },

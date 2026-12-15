@@ -2,13 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import Cropper, { type Area } from 'react-easy-crop'
 
 type AvatarCropDialogProps = {
-  /** Object URL of the picked image */
   src: string
   onCancel: () => void
   onConfirm: (area: Area) => void
 }
 
-/** Modal with a round, draggable, zoomable crop area over the picked image. */
 export default function AvatarCropDialog({ src, onCancel, onConfirm }: AvatarCropDialogProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [crop, setCrop] = useState({ x: 0, y: 0 })

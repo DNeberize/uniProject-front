@@ -1,6 +1,5 @@
 type IconButtonProps = {
   icon: string
-  /** Read out by screen readers and shown as the tooltip */
   label: string
   danger?: boolean
   onClick: () => void

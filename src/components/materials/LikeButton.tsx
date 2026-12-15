@@ -10,11 +10,6 @@ type LikeButtonProps = {
 
 const BREAK_MS = 750
 
-/**
- * Heart toggle backed by POST /materials/{id}/like. Updates optimistically and rolls back if the
- * request fails. Clicks while a request is in flight are ignored: the endpoint is a toggle, so
- * two racing requests could leave the server out of sync with what the button shows.
- */
 export default function LikeButton({ materialId, initialLiked = false, initialCount, className = '' }: LikeButtonProps) {
   const [liked, setLiked] = useState(initialLiked)
   const [count, setCount] = useState(initialCount)
@@ -23,7 +18,6 @@ export default function LikeButton({ materialId, initialLiked = false, initialCo
   const [animKey, setAnimKey] = useState(0)
   const timer = useRef<number | undefined>(undefined)
 
-  // Fresh data from the server (e.g. the details page replacing the card's copy) wins over local state
   const [synced, setSynced] = useState({ materialId, initialLiked, initialCount })
   if (synced.materialId !== materialId || synced.initialLiked !== initialLiked || synced.initialCount !== initialCount) {
     setSynced({ materialId, initialLiked, initialCount })
@@ -85,7 +79,6 @@ export default function LikeButton({ materialId, initialLiked = false, initialCo
           </>
         )}
       </span>
-      {/* Accessible name is "მოწონება 3": it must contain the visible count; aria-pressed says whether it is liked */}
       <span className="sr-only">მოწონება</span>
       <span className="tabular-nums">{count}</span>
     </button>

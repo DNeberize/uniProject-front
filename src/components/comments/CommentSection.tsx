@@ -12,7 +12,6 @@ import Field from '../ui/Field.tsx'
 import { textareaClass } from '../ui/fieldClass.ts'
 import EditCommentModal from './EditCommentModal.tsx'
 
-/** Comments under a material. Admins can edit or delete any of them. */
 export default function CommentSection() {
   const { user } = useCurrentUser()
   const isAdmin = hasRole(user, ADMIN_ROLES)

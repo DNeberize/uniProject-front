@@ -7,7 +7,6 @@ import { ROUTES } from '../../config/routes.ts'
 import Sheet from '../notebook/Sheet.tsx'
 import PageContainer from './PageContainer.tsx'
 
-/** Shows the page only to the given roles; everyone else gets a "no access" sheet. */
 export default function RequireRole({ roles, children }: { roles: readonly UserRole[]; children: ReactNode }) {
   const { status, user } = useCurrentUser()
 

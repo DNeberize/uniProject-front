@@ -1,10 +1,3 @@
-// Placeholder comments for markup only. Replace with the comments API later.
-
-/**
- * The material details page shows real materials, so what has no endpoint yet (comments, and editing or deleting
- * a material) appears there only in `npm run dev`: in production it would look like it worked. Remove this flag
- * once the endpoints are connected.
- */
 export const SHOW_DETAILS_MOCKS = import.meta.env.DEV
 
 export type Comment = {

@@ -2,7 +2,6 @@ import { useEffect, type ReactNode } from 'react'
 import PageContainer from '../layout/PageContainer.tsx'
 import Sheet from '../notebook/Sheet.tsx'
 
-/** Shown on every legal page; change it whenever any of the texts change. */
 const UPDATED_AT = { iso: '2026-12-14', label: '14 დეკემბერი, 2026' }
 
 type LegalPageProps = {
@@ -11,10 +10,7 @@ type LegalPageProps = {
   children: ReactNode
 }
 
-/** A long text on one sheet of paper. */
 export default function LegalPage({ title, intro, children }: LegalPageProps) {
-  // Usually opened from the footer, where the scroll position would otherwise stay at the bottom
-  // (braces matter: newer Chrome returns a promise from scrollTo, which React would take for a cleanup function)
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [])

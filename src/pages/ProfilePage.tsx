@@ -29,7 +29,6 @@ export default function ProfilePage() {
     REJECTED: stats.data.rejected,
   }
 
-  // The backend filters by status and pages; a new filter starts again from the first page
   const uploads = useApi(
     (signal) => getMyUploads({ status: filter === 'ALL' ? undefined : filter, page }, { signal }),
     [filter, page],
@@ -171,7 +170,6 @@ export default function ProfilePage() {
   )
 }
 
-/** Bookmarked materials, as the same cards the home page uses. Un-bookmarking one takes it off the list. */
 function SavedGrid({ materials, onRemove }: { materials: MaterialResponse[]; onRemove: (id: number) => void }) {
   return (
     <div className="grid gap-x-space-lg gap-y-space-xl pt-space-sm sm:grid-cols-2 xl:grid-cols-3">

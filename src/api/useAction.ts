@@ -10,7 +10,6 @@ function actionError(error: unknown) {
   return 'მოქმედება ვერ შესრულდა. განაახლე გვერდი და სცადე თავიდან.'
 }
 
-/** Runs one request that changes something (approve, delete, ban...) and tracks whether it is running or failed. */
 export function useAction() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()

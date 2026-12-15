@@ -7,7 +7,6 @@ type PageContainerProps = {
   children?: ReactNode
 }
 
-/** Shared wrapper for page content: consistent vertical spacing and a page heading with a red-pen underline. */
 export default function PageContainer({ title, subtitle, children }: PageContainerProps) {
   return (
     <section className="py-space-xl">

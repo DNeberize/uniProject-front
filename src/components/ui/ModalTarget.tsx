@@ -1,4 +1,3 @@
-/** Strip at the top of a modal that says what the action is about to change. */
 export default function ModalTarget({ title, detail }: { title: string; detail?: string }) {
   return (
     <div className="rounded-lg border border-outline-variant bg-surface-container-low px-space-md py-3">

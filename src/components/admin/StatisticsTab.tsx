@@ -17,7 +17,6 @@ const ACTIONS: Record<LogAction, { label: string; className: string }> = {
 
 const numberFormat = new Intl.NumberFormat('en-US')
 
-/** Short totals and the audit log: uploads, moderation decisions with their reason, role changes. */
 export default function StatisticsTab() {
   const { totals, log } = useAdminData()
 

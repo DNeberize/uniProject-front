@@ -20,7 +20,6 @@ const browserShowsPdf = () =>
 
 const FRAME_HEIGHT = 'h-[calc(100dvh-7rem)] min-h-[360px]'
 
-/** Shows the file itself where the browser can (PDF, image, text), otherwise says to download it. */
 export default function FilePreview({ title, fileUrl }: { title: string; fileUrl: string }) {
   const [failed, setFailed] = useState(false)
   const kind = previewKind(fileUrl)
