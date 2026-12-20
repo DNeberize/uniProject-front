@@ -172,7 +172,7 @@ function Preview({ material, fileUrl }: { material: MaterialResponse; fileUrl: s
       </div>
 
       <StickyNote title="📌 მინიშნება:" className="absolute -right-3 -top-6 hidden w-48 rotate-3 lg:block">
-        <p>თუ პრევიუ არ ჩანს, გამოიყენე „გადმოწერა“.</p>
+        <p>თუ გადახედვა არ მუშაობს, გამოიყენე „გადმოწერა“.</p>
       </StickyNote>
     </div>
   )

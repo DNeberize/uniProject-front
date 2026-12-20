@@ -12,7 +12,7 @@ type TabId = 'users' | 'taxonomy' | 'statistics'
 
 const TABS: { id: TabId; label: string; shortLabel: string; icon: string }[] = [
   { id: 'users', label: 'მომხმარებლები', shortLabel: 'მომხმარებლები', icon: 'group' },
-  { id: 'taxonomy', label: 'ფაკულტეტები, საგნები, თაგები', shortLabel: 'საგნები', icon: 'account_tree' },
+  { id: 'taxonomy', label: 'ფაკულტეტები, კურსები, თეგები', shortLabel: 'კურსები', icon: 'account_tree' },
   { id: 'statistics', label: 'სტატისტიკა', shortLabel: 'სტატისტიკა', icon: 'bar_chart' },
 ]
 
@@ -23,7 +23,7 @@ export default function AdminPage() {
   return (
     <RequireRole roles={ADMIN_ROLES}>
       <PageContainer title="ადმინისტრატორის პანელი">
-        <div className="mt-space-xl max-w-[1240px]">
+        <div className="mt-space-xl">
           <ProfileTabs tabs={TABS} active={tab} onChange={(id) => setParams({ tab: id }, { replace: true })} />
 
           <div

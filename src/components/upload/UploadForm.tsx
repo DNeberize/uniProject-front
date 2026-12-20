@@ -102,7 +102,7 @@ export default function UploadForm({ onSubmitted }: UploadFormProps) {
         (list) => request === subjectsRequest.current && setSubjects(list),
         (failure: unknown) => {
           console.error('[upload] could not load subjects', failure)
-          if (request === subjectsRequest.current) setError('საგნების ჩატვირთვა ვერ მოხერხდა.')
+          if (request === subjectsRequest.current) setError('კურსების ჩატვირთვა ვერ მოხერხდა.')
         },
       )
       .finally(() => request === subjectsRequest.current && setSubjectsLoading(false))
@@ -115,7 +115,7 @@ export default function UploadForm({ onSubmitted }: UploadFormProps) {
     event.preventDefault()
     const form = event.currentTarget
     if (!file) return setError('მიამაგრე ფაილი.')
-    if (tags.length === 0) return setError('აირჩიე მინიმუმ ერთი თაგი.')
+    if (tags.length === 0) return setError('აირჩიე მინიმუმ ერთი თეგი.')
 
     const fields = new FormData(form)
     const description = String(fields.get('description') ?? '').trim()
@@ -158,7 +158,7 @@ export default function UploadForm({ onSubmitted }: UploadFormProps) {
       <form onSubmit={onSubmit} className="space-y-space-lg">
         {listsFailed && (
           <p role="alert" className="rounded border border-status-rejected-border bg-status-rejected-bg px-space-md py-2.5 text-body-md text-status-rejected">
-            ფაკულტეტების და თაგების ჩატვირთვა ვერ მოხერხდა. განაახლე გვერდი.
+            ფაკულტეტების და თეგების ჩატვირთვა ვერ მოხერხდა. განაახლე გვერდი.
           </p>
         )}
 
@@ -200,7 +200,7 @@ export default function UploadForm({ onSubmitted }: UploadFormProps) {
             </select>
           </div>
           <div>
-            <FieldLabel htmlFor="upload-course">საგანი</FieldLabel>
+            <FieldLabel htmlFor="upload-course">კურსი</FieldLabel>
             <select
               id="upload-course"
               name="course"
@@ -211,7 +211,7 @@ export default function UploadForm({ onSubmitted }: UploadFormProps) {
               className={`${fieldClass} disabled:cursor-not-allowed disabled:bg-surface-container disabled:text-secondary`}
             >
               <option value="">
-                {!facultyId ? 'ჯერ აირჩიეთ ფაკულტეტი' : subjectsLoading ? 'იტვირთება...' : 'აირჩიეთ საგანი'}
+                {!facultyId ? 'ჯერ აირჩიეთ ფაკულტეტი' : subjectsLoading ? 'იტვირთება...' : 'აირჩიეთ კურსი'}
               </option>
               {subjects.map((subject) => (
                 <option key={subject.id} value={subject.id}>
@@ -224,7 +224,7 @@ export default function UploadForm({ onSubmitted }: UploadFormProps) {
 
         <fieldset>
           <legend className="mb-2 block font-label text-label-sm uppercase text-on-surface-variant">
-            კატეგორია / თაგები <span className="font-bold text-primary">*</span>
+            კატეგორია / თეგები <span className="font-bold text-primary">*</span>
           </legend>
           <div className="flex flex-wrap gap-space-sm">
             {!tagOptions && !listsFailed && <span className="text-body-sm text-secondary">იტვირთება...</span>}

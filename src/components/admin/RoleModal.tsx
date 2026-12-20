@@ -1,7 +1,7 @@
 import { useState } from 'react'
+import type { AdminUser } from '../../api/admin.ts'
 import type { UserRole } from '../../api/user.ts'
 import { ROLE_LABELS } from '../../auth/roles.ts'
-import type { ManagedUser } from '../../mocks/admin.ts'
 import Modal from '../ui/Modal.tsx'
 import ModalTarget from '../ui/ModalTarget.tsx'
 
@@ -12,16 +12,18 @@ const ROLES: { role: UserRole; description: string }[] = [
 ]
 
 type RoleModalProps = {
-  user: ManagedUser
+  user: AdminUser
+  busy: boolean
+  error?: string
   onSave: (role: UserRole) => void
   onClose: () => void
 }
 
-export default function RoleModal({ user, onSave, onClose }: RoleModalProps) {
+export default function RoleModal({ user, busy, error, onSave, onClose }: RoleModalProps) {
   const [role, setRole] = useState(user.role)
 
   return (
-    <Modal title="როლის შეცვლა" icon="shield_person" action="შენახვა" onSubmit={() => onSave(role)} onClose={onClose}>
+    <Modal title="როლის შეცვლა" icon="shield_person" action="შენახვა" busy={busy} error={error} onSubmit={() => onSave(role)} onClose={onClose}>
       <ModalTarget title={user.email} detail={`ახლანდელი როლი: ${ROLE_LABELS[user.role]}`} />
       <fieldset className="grid gap-2.5">
         <legend className="sr-only">როლი</legend>

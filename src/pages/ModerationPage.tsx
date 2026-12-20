@@ -40,11 +40,11 @@ function Moderation() {
 
   return (
     <PageContainer title="მოდერაციის პანელი">
-      <div className="mt-space-xl max-w-[1240px]">
+      <div className="mt-space-xl">
         <ProfileTabs tabs={tabs} active={tab} onChange={(id) => setParams({ tab: id }, { replace: true })} />
         <div
           role="tabpanel"
-          className="relative rounded-xl border-2 border-outline bg-white px-space-md py-space-sm shadow-[0_1px_2px_rgb(19_26_43/0.05),0_22px_44px_-28px_rgb(19_26_43/0.35)] xl:px-3 xl:pt-3.5"
+          className="relative rounded-xl border-2 border-outline bg-white px-space-md py-space-sm md:px-space-lg shadow-[0_1px_2px_rgb(19_26_43/0.05),0_22px_44px_-28px_rgb(19_26_43/0.35)] xl:px-3 xl:pt-3.5"
         >
           <Tape variant="striped" className="-top-3 right-8 hidden rotate-6 lg:block" />
           {tab === 'reports' ? (
@@ -77,10 +77,10 @@ function PendingUploads({ pending, onDecided }: { pending: PendingMaterial[]; on
         <thead>
           <tr>
             <th scope="col">სათაური</th>
-            <th scope="col">ამტვირთავი</th>
-            <th scope="col">საგანი</th>
+            <th scope="col" className="md:max-xl:hidden">ამტვირთავი</th>
+            <th scope="col" className="md:max-xl:hidden">კურსი</th>
             <th scope="col">ატვირთვის თარიღი</th>
-            <th scope="col">სტატუსი</th>
+            <th scope="col" className="md:max-xl:hidden">სტატუსი</th>
             <th scope="col" className="text-right">მოქმედებები</th>
           </tr>
         </thead>
@@ -132,7 +132,7 @@ function Reports({ loaded }: { loaded: ApiState<ReportListItem[]> }) {
       <thead>
         <tr>
           <th scope="col">მასალა</th>
-          <th scope="col">გამომგზავნი</th>
+          <th scope="col" className="md:max-xl:hidden">გამომგზავნი</th>
           <th scope="col">მიზეზი</th>
           <th scope="col">საჩივრები</th>
           <th scope="col">ბოლო საჩივარი</th>

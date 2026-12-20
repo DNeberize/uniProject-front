@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { TaxonomyItem } from '../../mocks/admin.ts'
+import type { TaxonomyItem } from '../../api/admin.ts'
 import Field from '../ui/Field.tsx'
 import { fieldClass } from '../ui/fieldClass.ts'
 import Modal from '../ui/Modal.tsx'
@@ -12,11 +12,13 @@ type NameModalProps = {
   placeholder: string
   item?: TaxonomyItem
   existing: readonly TaxonomyItem[]
+  busy: boolean
+  error?: string
   onSave: (name: string) => void
   onClose: () => void
 }
 
-export default function NameModal({ title, icon, label, placeholder, item, existing, onSave, onClose }: NameModalProps) {
+export default function NameModal({ title, icon, label, placeholder, item, existing, busy, error: failure, onSave, onClose }: NameModalProps) {
   const [name, setName] = useState(item?.name ?? '')
   const [error, setError] = useState<string>()
 
@@ -27,7 +29,7 @@ export default function NameModal({ title, icon, label, placeholder, item, exist
   }
 
   return (
-    <Modal title={title} icon={icon} action={item ? 'შენახვა' : 'დამატება'} onSubmit={submit} onClose={onClose}>
+    <Modal title={title} icon={icon} action={item ? 'შენახვა' : 'დამატება'} busy={busy} error={failure} onSubmit={submit} onClose={onClose}>
       <Field id="taxonomy-name" label={label} error={error}>
         <input
           id="taxonomy-name"

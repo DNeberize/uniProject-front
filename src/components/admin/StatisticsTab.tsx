@@ -2,6 +2,7 @@ import { ROLE_LABELS } from '../../auth/roles.ts'
 import { useAdminData, type LogAction } from '../../mocks/admin.ts'
 import { dateFormat, timeFormat } from '../../utils/format.ts'
 import StickyNote from '../notebook/StickyNote.tsx'
+import Email from './Email.tsx'
 import PanelHeader from './PanelHeader.tsx'
 
 const ACTIONS: Record<LogAction, { label: string; className: string }> = {
@@ -29,11 +30,13 @@ export default function StatisticsTab() {
   return (
     <>
       <PanelHeader title="სტატისტიკა" />
-      <div className="my-9 grid gap-7 md:grid-cols-3">
+      <div className="my-9 grid gap-5 sm:grid-cols-3 lg:gap-7">
         {stats.map((stat) => (
-          <StickyNote key={stat.label} className={stat.tilt}>
-            <p className="font-headline text-[40px] leading-12 font-bold text-ink">{numberFormat.format(stat.value)}</p>
-            <p className="font-semibold">{stat.label}</p>
+          <StickyNote key={stat.label} className={`max-sm:rotate-0 ${stat.tilt}`}>
+            <div className="flex items-center justify-between gap-space-md sm:block">
+              <p className="font-headline text-[32px] leading-10 font-bold text-ink lg:text-[40px] lg:leading-12">{numberFormat.format(stat.value)}</p>
+              <p className="text-right font-semibold sm:text-left">{stat.label}</p>
+            </div>
           </StickyNote>
         ))}
       </div>
@@ -54,21 +57,24 @@ export default function StatisticsTab() {
             const action = ACTIONS[entry.action]
             return (
               <tr key={entry.id}>
-                <td className="whitespace-nowrap">
+                <td data-label="დრო" className="whitespace-nowrap">
                   <time dateTime={entry.at}>
-                    {dateFormat.format(at)}, {timeFormat.format(at)}
+                    {dateFormat.format(at)}
+                    <span className="block text-body-sm text-secondary xl:ml-2 xl:inline">{timeFormat.format(at)}</span>
                   </time>
                 </td>
-                <td>
-                  <span className="break-words text-ink">{entry.actor}</span>
+                <td className="max-md:order-1">
+                  <span className="wrap-anywhere text-ink">
+                    <Email value={entry.actor} />
+                  </span>
                   <span className="block text-body-sm text-secondary">{ROLE_LABELS[entry.actorRole]}</span>
                 </td>
-                <td>
+                <td data-label="მოქმედება">
                   <span className={`inline-flex rounded-full border px-2.5 py-1 font-label text-label-sm whitespace-nowrap ${action.className}`}>
                     {action.label}
                   </span>
                 </td>
-                <td>
+                <td className="max-md:-order-1">
                   <span className="font-semibold break-words text-ink">{entry.target}</span>
                   {entry.detail && <span className="block text-body-sm break-words text-secondary">{entry.detail}</span>}
                 </td>

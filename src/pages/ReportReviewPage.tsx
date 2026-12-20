@@ -133,7 +133,7 @@ function ReportReview() {
 
               <Sheet className="p-space-md pt-space-lg sm:p-7">
                 <div className="mb-space-md flex flex-wrap items-center justify-between gap-space-sm">
-                  <h2 className="font-headline text-headline-md text-ink">მასალის პრევიუ</h2>
+                  <h2 className="font-headline text-headline-md text-ink">მასალის გადახედვა</h2>
                   <Link
                     to={materialPath(material.id)}
                     target="_blank"
@@ -168,9 +168,9 @@ function ReportReview() {
                   <time dateTime={material.createdAt}>{dateTime(material.createdAt)}</time>
                 </Detail>
                 <Detail label="ფაკულტეტი">{material.facultyName}</Detail>
-                <Detail label="საგანი">{material.subjectName}</Detail>
+                <Detail label="კურსი">{material.subjectName}</Detail>
                 {material.tags.length > 0 && (
-                  <Detail label="თაგები">
+                  <Detail label="თეგები">
                     <span className="mt-1 flex flex-wrap gap-space-sm">
                       {material.tags.map((tag) => (
                         <span key={tag} className="rounded-full border border-pen/30 bg-pen/5 px-2.5 py-0.5 font-label text-label-md text-pen">

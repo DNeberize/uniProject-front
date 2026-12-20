@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { TaxonomyItem, TaxonomySubject } from '../../mocks/admin.ts'
+import type { SubjectInput, TaxonomyItem, TaxonomySubject } from '../../api/admin.ts'
 import Field from '../ui/Field.tsx'
 import { fieldClass } from '../ui/fieldClass.ts'
 import Modal from '../ui/Modal.tsx'
@@ -9,12 +9,14 @@ type SubjectModalProps = {
   subject?: TaxonomySubject
   faculties: readonly TaxonomyItem[]
   subjects: readonly TaxonomySubject[]
-  onSave: (subject: Omit<TaxonomySubject, 'id'>) => void
+  busy: boolean
+  error?: string
+  onSave: (subject: SubjectInput) => void
   onClose: () => void
 }
 
-export default function SubjectModal({ subject, faculties, subjects, onSave, onClose }: SubjectModalProps) {
-  const [facultyId, setFacultyId] = useState(subject ? String(subject.facultyId) : '')
+export default function SubjectModal({ subject, faculties, subjects, busy, error, onSave, onClose }: SubjectModalProps) {
+  const [facultyId, setFacultyId] = useState(String(subject?.facultyId ?? ''))
   const [name, setName] = useState(subject?.name ?? '')
   const [errors, setErrors] = useState<{ faculty?: string; name?: string }>({})
 
@@ -30,9 +32,11 @@ export default function SubjectModal({ subject, faculties, subjects, onSave, onC
 
   return (
     <Modal
-      title={subject ? 'საგნის რედაქტირება' : 'საგნის დამატება'}
+      title={subject ? 'კურსის რედაქტირება' : 'კურსის დამატება'}
       icon="account_tree"
       action={subject ? 'შენახვა' : 'დამატება'}
+      busy={busy}
+      error={error}
       onSubmit={submit}
       onClose={onClose}
     >
@@ -57,7 +61,7 @@ export default function SubjectModal({ subject, faculties, subjects, onSave, onC
         </select>
       </Field>
 
-      <Field id="subject-name" label="საგნის სახელი" error={errors.name}>
+      <Field id="subject-name" label="კურსის სახელი" error={errors.name}>
         <input
           id="subject-name"
           type="text"

@@ -119,7 +119,7 @@ export function getMyUploads({ status, page = 0 }: { status?: MaterialStatus; pa
 export const getMyUploadsStats = (init?: RequestInit) => apiFetch<MyUploadsStats>('/user/my-uploads/stats', init)
 
 const REJECTION_REASONS: Record<string, string> = {
-  WRONG_SUBJECT: 'არასწორი საგანი',
+  WRONG_SUBJECT: 'არასწორი კურსი',
   JUNK_SPAM: 'ნაგავი/სპამი',
   DUPLICATE: 'მასალა უკვე არსებობს',
   LOW_QUALITY: 'დაბალი ხარისხი',

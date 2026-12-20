@@ -29,7 +29,7 @@ export default function FilePreview({ title, fileUrl }: { title: string; fileUrl
 
     return (
       <iframe
-        title={`პრევიუ: ${title}`}
+        title={`გადახედვა: ${title}`}
         src={`${fileUrl}#view=Fit&zoom=page-fit&navpanes=0`}
         className={`block w-full rounded border border-outline bg-surface-container-low ${FRAME_HEIGHT}`}
       />
@@ -50,7 +50,7 @@ export default function FilePreview({ title, fileUrl }: { title: string; fileUrl
   if (kind === 'text') {
     return (
       <iframe
-        title={`პრევიუ: ${title}`}
+        title={`გადახედვა: ${title}`}
         src={fileUrl}
         className={`block w-full rounded border border-outline bg-white ${FRAME_HEIGHT}`}
       />
@@ -65,7 +65,7 @@ export default function FilePreview({ title, fileUrl }: { title: string; fileUrl
       <p className="text-body-md text-on-surface-variant">
         {failed
           ? `${kind === 'image' ? 'სურათი' : 'ფაილი'} ვერ ჩაიტვირთა. სცადე გადმოწერა ან ახალ ფანჯარაში გახსნა.`
-          : 'ამ ფაილის პრევიუ ბრაუზერში არ ჩანს. გადმოწერე და ისე გახსენი.'}
+          : 'ამ ფაილის გადახედვა ბრაუზერში შეუძლებელია. გადმოწერე და ისე გახსენი.'}
       </p>
     </div>
   )

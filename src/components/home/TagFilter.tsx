@@ -17,8 +17,8 @@ export default function TagFilter({ tags, selected, onChange }: TagFilterProps) 
     ].join(' ')
 
   return (
-    <div className="flex flex-wrap items-center gap-space-sm" role="group" aria-label="თაგები">
-      <span className="mr-space-xs font-hand text-[22px] text-pen">თაგები:</span>
+    <div className="flex flex-wrap items-center gap-space-sm" role="group" aria-label="თეგები">
+      <span className="mr-space-xs font-hand text-[22px] text-pen">თეგები:</span>
       <button type="button" aria-pressed={selected.length === 0} onClick={() => onChange([])} className={chipClass(selected.length === 0)}>
         ყველა
       </button>

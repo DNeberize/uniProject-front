@@ -17,18 +17,19 @@ export default function ReportRow({ reports, reasonLabel }: ReportRowProps) {
 
   return (
     <tr>
-      <td className="xl:min-w-[250px]">
+      <td>
         <div className="flex items-start gap-3">
           <span aria-hidden="true" className="material-symbols-outlined text-[20px] text-error">
             flag
           </span>
           <div className="min-w-0">
-            <p className="font-semibold text-ink">{title}</p>
+            <p className="font-semibold wrap-anywhere text-ink">{title}</p>
+            <p className="hidden text-body-sm text-secondary md:max-xl:block">{reporters.join(', ')}</p>
             {latest.details && <p className="line-clamp-2 text-body-sm text-secondary">„{latest.details}“</p>}
           </div>
         </div>
       </td>
-      <td data-label="გამომგზავნი">{reporters.join(', ')}</td>
+      <td data-label="გამომგზავნი" className="md:max-xl:hidden">{reporters.join(', ')}</td>
       <td data-label="მიზეზი">
         <span className="flex flex-wrap gap-1">
           {reasons.map((reason) => (
@@ -47,11 +48,11 @@ export default function ReportRow({ reports, reasonLabel }: ReportRowProps) {
       <td data-label="ბოლო საჩივარი" className="whitespace-nowrap">
         <time dateTime={latest.createdAt}>
           {dateFormat.format(reportedAt)}
-          <span className="ml-2 text-body-sm text-secondary xl:ml-0 xl:block">{timeFormat.format(reportedAt)}</span>
+          <span className="block text-body-sm text-secondary">{timeFormat.format(reportedAt)}</span>
         </time>
       </td>
       <td>
-        <div className="flex pt-1 *:flex-1 sm:*:flex-none xl:justify-end xl:pt-0">
+        <div className="flex *:flex-1 md:justify-end md:*:flex-none">
           {latest.materialId !== undefined && (
             <Link
               to={reportPath(latest.materialId)}

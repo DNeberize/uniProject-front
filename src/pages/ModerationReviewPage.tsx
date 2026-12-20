@@ -85,7 +85,7 @@ function Review() {
         <PageContainer title="მასალის განხილვა">
           <div className="mt-space-xl grid max-w-[1240px] grid-cols-[minmax(0,1fr)] items-start gap-space-xl lg:grid-cols-[minmax(0,1fr)_340px]">
             <Sheet taped className="p-space-md pt-space-lg sm:p-7">
-              <h2 className="mb-space-md font-headline text-headline-md text-ink">პრევიუ</h2>
+              <h2 className="mb-space-md font-headline text-headline-md text-ink">გადახედვა</h2>
               <FilePreview key={material.downloadUrl} title={material.title} fileUrl={material.downloadUrl} />
             </Sheet>
 
@@ -107,8 +107,8 @@ function Review() {
                   </time>
                 </Detail>
                 <Detail label="ფაკულტეტი">{material.faculty}</Detail>
-                <Detail label="საგანი">{material.subjectName}</Detail>
-                <Detail label="თაგები">
+                <Detail label="კურსი">{material.subjectName}</Detail>
+                <Detail label="თეგები">
                   <span className="mt-1 flex flex-wrap gap-space-sm">
                     {material.tags.map((tag) => (
                       <span key={tag} className="rounded-full border border-pen/30 bg-pen/5 px-2.5 py-0.5 font-label text-label-md text-pen">

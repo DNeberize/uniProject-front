@@ -16,10 +16,10 @@ export interface Tag {
   name: string
 }
 
-export const getFaculties = () => apiFetch<Faculty[]>('/faculties')
+export const getFaculties = (init?: RequestInit) => apiFetch<Faculty[]>('/faculties', init)
 
 export const getFacultySubjects = (facultyId: number) => apiFetch<Subject[]>(`/faculties/${facultyId}/subjects`)
 
-export const getSubjects = () => apiFetch<Subject[]>('/subjects')
+export const getSubjects = (init?: RequestInit) => apiFetch<Subject[]>('/subjects', init)
 
-export const getTags = () => apiFetch<Tag[]>('/tags')
+export const getTags = (init?: RequestInit) => apiFetch<Tag[]>('/tags', init)

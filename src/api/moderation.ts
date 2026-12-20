@@ -1,4 +1,4 @@
-import { ApiError, apiFetch, apiSend } from './client.ts'
+import { ApiError, apiFetch, apiSend, json } from './client.ts'
 import type { UserSummary } from './materials.ts'
 
 export interface ReasonOption {
@@ -26,12 +26,6 @@ export interface PendingMaterialDetail {
   createdAt: string
   downloadUrl: string
 }
-
-const json = (method: string, body: unknown): RequestInit => ({
-  method,
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify(body),
-})
 
 export const getPendingMaterials = (init?: RequestInit) =>
   apiFetch<PendingMaterial[]>('/moderation/materials/pending', init)
@@ -107,8 +101,13 @@ export interface ReportedMaterial {
 }
 
 export async function getReports(init?: RequestInit) {
-  const rows = await apiFetch<RawReport[]>('/moderation/materials/reports', init)
-  return rows.map(toReportListItem)
+  try {
+    const rows = await apiFetch<RawReport[]>('/moderation/materials/reports', init)
+    return rows.map(toReportListItem)
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return []
+    throw error
+  }
 }
 
 type RawUser = string | { firstName?: string; lastName?: string; email?: string } | null | undefined

@@ -16,6 +16,12 @@ const send = (path: string, init?: RequestInit) =>
     headers: { Accept: 'application/json', ...init?.headers },
   })
 
+export const json = (method: string, body: unknown): RequestInit => ({
+  method,
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(body),
+})
+
 const early = new Map<string, { response: Promise<Response>; at: number }>()
 const EARLY_TTL_MS = 15_000
 
