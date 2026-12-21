@@ -60,3 +60,39 @@ export const saveSubject = (subject: SubjectInput, id?: number) => save('/admin/
 export const deleteFaculty = (id: number) => apiSend(`/admin/faculties/${id}`, { method: 'DELETE' })
 export const deleteTag = (id: number) => apiSend(`/admin/tags/${id}`, { method: 'DELETE' })
 export const deleteSubject = (id: number) => apiSend(`/admin/subjects/${id}`, { method: 'DELETE' })
+
+/** GET /admin/stats/uploads: live totals for the statistics tab (deleted and rejected materials are not counted) */
+export interface AdminStatistics {
+  uploadsCount: number
+  usersCount: number
+  pendingMaterialsCount: number
+}
+
+export const getAdminStatistics = (init?: RequestInit) => apiFetch<AdminStatistics>('/admin/stats/uploads', init)
+
+export type AuditAction =
+  | 'DISABLE_USER' | 'ENABLE_USER' | 'DELETE_USER' | 'CHANGE_ROLE'
+  | 'UPLOAD_MATERIAL' | 'APPROVE_MATERIAL' | 'REJECT_MATERIAL' | 'DELETE_MATERIAL' | 'REPORT_MATERIAL'
+  | 'APPROVE_REPORT' | 'REJECT_REPORT'
+  | 'CREATE_FACULTY' | 'UPDATE_FACULTY' | 'DELETE_FACULTY'
+  | 'CREATE_SUBJECT' | 'UPDATE_SUBJECT' | 'DELETE_SUBJECT'
+  | 'CREATE_TAG' | 'UPDATE_TAG' | 'DELETE_TAG'
+
+/** One row of the system log, newest first */
+export interface AuditLog {
+  id: number
+  createdAt: string
+  actor?: { keycloakId: string; email: string; firstName?: string; lastName?: string; role: UserRole }
+  action: AuditAction
+  /** The backend's own Georgian name for the action */
+  actionLabel?: string
+  /** Material title or user email */
+  target?: string
+  details?: string
+}
+
+export const AUDIT_LOG_PAGE_SIZE = 20
+
+/** GET /admin/audit-logs: the system log, paged */
+export const getAuditLogs = ({ page = 0 }: { page?: number }, init?: RequestInit) =>
+  apiFetch<Page<AuditLog>>(`/admin/audit-logs?${new URLSearchParams({ page: String(page), size: String(AUDIT_LOG_PAGE_SIZE) })}`, init)
