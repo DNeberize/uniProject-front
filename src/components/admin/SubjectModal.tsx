@@ -1,27 +1,33 @@
 import { useState } from 'react'
-import type { SubjectInput, TaxonomyItem, TaxonomySubject } from '../../api/admin.ts'
+import type { SubjectInput } from '../../api/admin.ts'
+import { getFaculties, getFacultySubjects, type Subject } from '../../api/catalog.ts'
+import { useApi } from '../../api/useApi.ts'
 import Field from '../ui/Field.tsx'
 import { fieldClass } from '../ui/fieldClass.ts'
 import Modal from '../ui/Modal.tsx'
 import { nameError } from './nameError.ts'
 
 type SubjectModalProps = {
-  subject?: TaxonomySubject
-  faculties: readonly TaxonomyItem[]
-  subjects: readonly TaxonomySubject[]
+  subject?: Subject
   busy: boolean
   error?: string
   onSave: (subject: SubjectInput) => void
   onClose: () => void
 }
 
-export default function SubjectModal({ subject, faculties, subjects, busy, error, onSave, onClose }: SubjectModalProps) {
+export default function SubjectModal({ subject, busy, error, onSave, onClose }: SubjectModalProps) {
   const [facultyId, setFacultyId] = useState(String(subject?.facultyId ?? ''))
   const [name, setName] = useState(subject?.name ?? '')
   const [errors, setErrors] = useState<{ faculty?: string; name?: string }>({})
 
+  const faculties = useApi((signal) => getFaculties({ signal }), [])
+  const siblings = useApi(
+    (signal) => (facultyId ? getFacultySubjects(Number(facultyId), { signal }) : Promise.resolve([])),
+    [facultyId],
+  )
+
   const submit = () => {
-    const sameFaculty = subjects.filter((item) => item.facultyId === Number(facultyId))
+    const sameFaculty = siblings.status === 'ready' ? siblings.data : []
     const found = {
       faculty: facultyId ? undefined : 'აირჩიე ფაკულტეტი.',
       name: nameError(name, sameFaculty, subject?.id),
@@ -36,7 +42,7 @@ export default function SubjectModal({ subject, faculties, subjects, busy, error
       icon="account_tree"
       action={subject ? 'შენახვა' : 'დამატება'}
       busy={busy}
-      error={error}
+      error={error ?? (faculties.status === 'error' ? 'ფაკულტეტების სია ვერ ჩაიტვირთა. დახურე ფანჯარა და სცადე თავიდან.' : undefined)}
       onSubmit={submit}
       onClose={onClose}
     >
@@ -44,6 +50,7 @@ export default function SubjectModal({ subject, faculties, subjects, busy, error
         <select
           id="subject-faculty"
           value={facultyId}
+          disabled={!faculties.data}
           aria-invalid={Boolean(errors.faculty)}
           aria-describedby={errors.faculty ? 'subject-faculty-error' : undefined}
           onChange={(event) => {
@@ -53,7 +60,7 @@ export default function SubjectModal({ subject, faculties, subjects, busy, error
           className={fieldClass}
         >
           <option value="">აირჩიე ფაკულტეტი</option>
-          {faculties.map((faculty) => (
+          {faculties.data?.map((faculty) => (
             <option key={faculty.id} value={faculty.id}>
               {faculty.name}
             </option>

@@ -1,4 +1,3 @@
-import { getFaculties, getSubjects, getTags } from './catalog.ts'
 import { apiFetch, apiSend, json } from './client.ts'
 import type { Page } from './materials.ts'
 import type { UserRole } from './user.ts'
@@ -6,6 +5,8 @@ import type { UserRole } from './user.ts'
 export interface AdminUser {
   keycloakId: string
   email: string
+  firstName?: string
+  lastName?: string
   avatar?: string
   role: UserRole
   createdAt: string
@@ -14,11 +15,19 @@ export interface AdminUser {
 
 export const ADMIN_USERS_PAGE_SIZE = 20
 
-export function getAdminUsers({ email = '', page = 0 }: { email?: string; page?: number }, init?: RequestInit) {
-  const params = new URLSearchParams({ page: String(page), size: String(ADMIN_USERS_PAGE_SIZE) })
-  if (email) params.set('email', email)
-  return apiFetch<Page<AdminUser>>(`/admin/users${email ? '/search' : ''}?${params}`, init)
+export interface AdminUserSearch {
+  name?: string
+  email?: string
+  role?: UserRole | ''
+  status?: AdminUser['status'] | ''
+  page?: number
 }
+
+const withParams = (path: string, params: Record<string, string | number | undefined>) =>
+  `${path}?${new URLSearchParams(Object.entries(params).flatMap(([key, value]) => (value === undefined || value === '' ? [] : [[key, String(value)]])))}`
+
+export const getAdminUsers = ({ page = 0, ...filters }: AdminUserSearch, init?: RequestInit) =>
+  apiFetch<Page<AdminUser>>(withParams('/admin/users/search', { ...filters, page, size: ADMIN_USERS_PAGE_SIZE }), init)
 
 const userPath = (userId: string) => `/admin/users/${encodeURIComponent(userId)}`
 
@@ -31,8 +40,8 @@ export interface TaxonomyItem {
   name: string
 }
 
-export interface TaxonomySubject extends TaxonomyItem {
-  facultyId?: number
+export interface AdminFaculty extends TaxonomyItem {
+  subjectsCount: number
 }
 
 export interface SubjectInput {
@@ -40,15 +49,8 @@ export interface SubjectInput {
   facultyId: number
 }
 
-export async function getTaxonomy(init?: RequestInit) {
-  const [faculties, subjects, tags] = await Promise.all([getFaculties(init), getSubjects(init), getTags(init)])
-  const facultyIds = new Map(faculties.map((faculty) => [faculty.name, faculty.id]))
-  return {
-    faculties,
-    tags,
-    subjects: subjects.map(({ id, name, facultyName }): TaxonomySubject => ({ id, name, facultyId: facultyIds.get(facultyName) })),
-  }
-}
+export const getAdminFaculties = (limit: number, init?: RequestInit) =>
+  apiFetch<Page<AdminFaculty>>(`/admin/faculties?${new URLSearchParams({ page: '0', size: String(limit) })}`, init)
 
 const save = (path: string, updateMethod: 'PUT' | 'PATCH', body: unknown, id?: number) =>
   id === undefined ? apiSend(path, json('POST', body)) : apiSend(`${path}/${id}`, json(updateMethod, body))
@@ -93,6 +95,19 @@ export interface AuditLog {
 
 export const AUDIT_LOG_PAGE_SIZE = 20
 
-/** GET /admin/audit-logs: the system log, paged */
-export const getAuditLogs = ({ page = 0 }: { page?: number }, init?: RequestInit) =>
-  apiFetch<Page<AuditLog>>(`/admin/audit-logs?${new URLSearchParams({ page: String(page), size: String(AUDIT_LOG_PAGE_SIZE) })}`, init)
+export interface AuditLogSearch {
+  action?: AuditAction | ''
+  actor?: string
+  from?: string
+  to?: string
+  page?: number
+}
+
+const toBackendDate = (isoDate = '') => isoDate.split('-').reverse().join('-')
+
+/** GET /admin/audit-logs: the system log, paged. The backend expects dates as dd-MM-yyyy */
+export const getAuditLogs = ({ page = 0, from, to, ...filters }: AuditLogSearch, init?: RequestInit) =>
+  apiFetch<Page<AuditLog>>(
+    withParams('/admin/audit-logs', { ...filters, from: toBackendDate(from), to: toBackendDate(to), page, size: AUDIT_LOG_PAGE_SIZE }),
+    init,
+  )

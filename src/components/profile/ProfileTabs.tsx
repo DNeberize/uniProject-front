@@ -37,8 +37,8 @@ export default function ProfileTabs<Id extends string>({ tabs, active, onChange 
             <span aria-hidden="true" className="hidden sm:inline-flex">
               <span className={`material-symbols-outlined text-[18px] ${isActive ? 'icon-filled text-primary' : ''}`}>{tab.icon}</span>
             </span>
-            <span className={`truncate ${many ? 'md:hidden' : 'sm:hidden'}`}>{tab.shortLabel}</span>
-            <span className={`hidden ${many ? 'md:inline' : 'sm:inline'}`}>{tab.label}</span>
+            <span className={`truncate ${many ? 'lg:hidden' : 'sm:hidden'}`}>{tab.shortLabel}</span>
+            <span className={`hidden ${many ? 'lg:inline' : 'sm:inline'}`}>{tab.label}</span>
             {tab.count !== undefined && (
               <span
                 className={`shrink-0 rounded-full px-2 font-code text-code-sm ${

@@ -101,13 +101,8 @@ export interface ReportedMaterial {
 }
 
 export async function getReports(init?: RequestInit) {
-  try {
-    const rows = await apiFetch<RawReport[]>('/moderation/materials/reports', init)
-    return rows.map(toReportListItem)
-  } catch (error) {
-    if (error instanceof ApiError && error.status === 404) return []
-    throw error
-  }
+  const rows = await apiFetch<RawReport[]>('/moderation/materials/reports', init)
+  return rows.map(toReportListItem)
 }
 
 type RawUser = string | { firstName?: string; lastName?: string; email?: string } | null | undefined

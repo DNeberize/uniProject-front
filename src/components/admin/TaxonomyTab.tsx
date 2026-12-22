@@ -3,19 +3,21 @@ import {
   deleteFaculty,
   deleteSubject,
   deleteTag,
-  getTaxonomy,
+  getAdminFaculties,
   saveFaculty,
   saveSubject,
   saveTag,
+  type AdminFaculty,
   type TaxonomyItem,
-  type TaxonomySubject,
 } from '../../api/admin.ts'
+import { getFaculties, getTags, type Subject } from '../../api/catalog.ts'
 import { useAction } from '../../api/useAction.ts'
 import { useApi } from '../../api/useApi.ts'
 import Button from '../ui/Button.tsx'
 import ConfirmDeleteModal from '../ui/ConfirmDeleteModal.tsx'
 import ErrorNote from '../ui/ErrorNote.tsx'
 import IconButton from '../ui/IconButton.tsx'
+import FacultyCard from './FacultyCard.tsx'
 import NameModal from './NameModal.tsx'
 import PanelHeader from './PanelHeader.tsx'
 import ShowMore from './ShowMore.tsx'
@@ -24,17 +26,21 @@ import { TAXONOMY_STEP } from './taxonomyStep.ts'
 
 type OpenModal =
   | { kind: 'save-faculty' | 'save-tag'; item?: TaxonomyItem }
-  | { kind: 'save-subject'; item?: TaxonomySubject }
-  | { kind: 'delete-faculty' | 'delete-tag'; item: TaxonomyItem }
-  | { kind: 'delete-subject'; item: TaxonomySubject }
+  | { kind: 'save-subject'; item?: Subject }
+  | { kind: 'delete-faculty'; item: AdminFaculty }
+  | { kind: 'delete-tag'; item: TaxonomyItem }
+  | { kind: 'delete-subject'; item: Subject }
 
 export default function TaxonomyTab() {
   const [version, setVersion] = useState(0)
-  const loaded = useApi((signal) => getTaxonomy({ signal }), [version])
   const { busy, error, run, clearError } = useAction()
   const [modal, setModal] = useState<OpenModal>()
   const [facultyLimit, setFacultyLimit] = useState(TAXONOMY_STEP)
   const [openFaculties, setOpenFaculties] = useState<Readonly<Record<number, number>>>({})
+  const loaded = useApi((signal) => getAdminFaculties(facultyLimit, { signal }), [facultyLimit, version])
+  const loadedTags = useApi((signal) => getTags({ signal }), [version])
+  const namingFaculty = modal?.kind === 'save-faculty'
+  const allFaculties = useApi((signal) => (namingFaculty ? getFaculties({ signal }) : Promise.resolve([])), [namingFaculty, version])
 
   if (!loaded.data) {
     return loaded.status === 'error' ? (
@@ -44,7 +50,9 @@ export default function TaxonomyTab() {
     )
   }
 
-  const { faculties, subjects, tags } = loaded.data
+  const { content: faculties, totalElements } = loaded.data
+  const tags = loadedTags.data ?? []
+  const showAllFaculties = () => setFacultyLimit(Math.ceil((totalElements + 1) / TAXONOMY_STEP) * TAXONOMY_STEP)
   const close = () => {
     setModal(undefined)
     clearError()
@@ -57,7 +65,6 @@ export default function TaxonomyTab() {
     })
   const setSubjectLimit = (facultyId: number, limit: number) =>
     setOpenFaculties((current) => ({ ...current, [facultyId]: limit }))
-  const subjectsOf = (facultyId: number) => subjects.filter((subject) => subject.facultyId === facultyId)
 
   return (
     <>
@@ -76,79 +83,26 @@ export default function TaxonomyTab() {
       {faculties.length === 0 && <p className="py-space-xl text-center text-on-surface-variant">ფაკულტეტი ჯერ არ არის დამატებული.</p>}
 
       <ul className="mt-space-md grid gap-space-md">
-        {faculties.slice(0, facultyLimit).map((faculty) => {
-          const own = subjectsOf(faculty.id)
+        {faculties.map((faculty) => {
           const limit = openFaculties[faculty.id] ?? 0
-          const open = limit > 0
-          const listId = `faculty-${faculty.id}-subjects`
           return (
-            <li key={faculty.id} className="rounded-lg border border-outline-variant bg-sheet">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3 pr-3 pl-3 sm:pl-5">
-                <h3 className="min-w-0 flex-1 font-headline text-headline-sm font-semibold text-ink">
-                  <button
-                    type="button"
-                    aria-expanded={open}
-                    aria-controls={open ? listId : undefined}
-                    onClick={() => setSubjectLimit(faculty.id, open ? 0 : TAXONOMY_STEP)}
-                    className="flex min-h-11 w-full cursor-pointer items-center gap-3 text-left"
-                  >
-                    <span aria-hidden="true" className={`material-symbols-outlined -mr-1 text-[22px] text-secondary transition-transform ${open ? '' : '-rotate-90'}`}>
-                      expand_more
-                    </span>
-                    <span aria-hidden="true" className="material-symbols-outlined text-[24px] text-primary">
-                      folder
-                    </span>
-                    <span className="min-w-0">
-                      {faculty.name}
-                      <span className="ml-3 inline-block font-body text-body-sm font-normal text-secondary">{own.length} კურსი</span>
-                    </span>
-                  </button>
-                </h3>
-                <div className="flex w-full flex-wrap gap-1 *:flex-auto sm:w-auto sm:*:flex-none">
-                  <Button size="sm" icon="edit" onClick={() => setModal({ kind: 'save-faculty', item: faculty })}>
-                    რედაქტირება
-                  </Button>
-                  <Button size="sm" variant="danger" icon="delete" onClick={() => setModal({ kind: 'delete-faculty', item: faculty })}>
-                    წაშლა
-                  </Button>
-                </div>
-              </div>
-
-              {open && (
-                <div id={listId} className="mr-3 mb-3 ml-[23px] sm:ml-[31px]">
-                  {own.length === 0 && <p className="py-1.5 text-secondary">კურსი ჯერ არ არის დამატებული.</p>}
-                  <ul>
-                    {own.slice(0, limit).map((subject) => (
-                      <li
-                        key={subject.id}
-                        className="relative flex min-h-11 items-center justify-between gap-space-sm pl-7 before:absolute before:top-1/2 before:left-0 before:w-[18px] before:border-t-2 before:border-outline after:absolute after:inset-y-0 after:left-0 after:border-l-2 after:border-outline last:after:bottom-1/2"
-                      >
-                        <span className="min-w-0 py-1.5 text-ink">{subject.name}</span>
-                        <span className="flex shrink-0">
-                          <IconButton
-                            icon="edit"
-                            label={`კურსის რედაქტირება: ${subject.name}`}
-                            onClick={() => setModal({ kind: 'save-subject', item: subject })}
-                          />
-                          <IconButton
-                            icon="delete"
-                            danger
-                            label={`კურსის წაშლა: ${subject.name}`}
-                            onClick={() => setModal({ kind: 'delete-subject', item: subject })}
-                          />
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                  <ShowMore shown={limit} total={own.length} onMore={() => setSubjectLimit(faculty.id, limit + TAXONOMY_STEP)} className="mt-space-sm" />
-                </div>
-              )}
-            </li>
+            <FacultyCard
+              key={faculty.id}
+              faculty={faculty}
+              limit={limit}
+              version={version}
+              onToggle={() => setSubjectLimit(faculty.id, limit > 0 ? 0 : TAXONOMY_STEP)}
+              onMore={() => setSubjectLimit(faculty.id, limit + TAXONOMY_STEP)}
+              onEdit={() => setModal({ kind: 'save-faculty', item: faculty })}
+              onDelete={() => setModal({ kind: 'delete-faculty', item: faculty })}
+              onEditSubject={(subject) => setModal({ kind: 'save-subject', item: subject })}
+              onDeleteSubject={(subject) => setModal({ kind: 'delete-subject', item: subject })}
+            />
           )
         })}
       </ul>
       <div className="mt-space-md flex justify-center empty:hidden">
-        <ShowMore shown={facultyLimit} total={faculties.length} onMore={() => setFacultyLimit(facultyLimit + TAXONOMY_STEP)} />
+        <ShowMore shown={faculties.length} total={totalElements} onMore={() => setFacultyLimit(facultyLimit + TAXONOMY_STEP)} />
       </div>
 
       <div className="mt-space-xl">
@@ -158,7 +112,8 @@ export default function TaxonomyTab() {
           </Button>
         </PanelHeader>
 
-        {tags.length === 0 && <p className="py-space-xl text-center text-on-surface-variant">თეგი ჯერ არ არის დამატებული.</p>}
+        {loadedTags.status === 'error' && <ErrorNote className="mt-space-md">თეგები ვერ ჩაიტვირთა. განაახლე გვერდი.</ErrorNote>}
+        {loadedTags.status === 'ready' && tags.length === 0 && <p className="py-space-xl text-center text-on-surface-variant">თეგი ჯერ არ არის დამატებული.</p>}
 
         <ul className="mt-5 flex flex-wrap gap-space-sm">
           {tags.map((tag) => (
@@ -181,14 +136,14 @@ export default function TaxonomyTab() {
           label="ფაკულტეტის სახელი"
           placeholder="მაგ: მედიცინა"
           item={modal.item}
-          existing={faculties}
+          existing={allFaculties.data ?? []}
           busy={busy}
           error={error}
           onClose={close}
           onSave={(name) =>
             done(
               () => saveFaculty(name, modal.item?.id),
-              () => !modal.item && setFacultyLimit(Infinity),
+              () => !modal.item && showAllFaculties(),
             )
           }
         />
@@ -210,8 +165,6 @@ export default function TaxonomyTab() {
       {modal?.kind === 'save-subject' && (
         <SubjectModal
           subject={modal.item}
-          faculties={faculties}
-          subjects={subjects}
           busy={busy}
           error={error}
           onClose={close}
@@ -219,7 +172,7 @@ export default function TaxonomyTab() {
             done(
               () => saveSubject(subject, modal.item?.id),
               () => {
-                setFacultyLimit(Infinity)
+                showAllFaculties()
                 setSubjectLimit(subject.facultyId, Infinity)
               },
             )
@@ -231,7 +184,7 @@ export default function TaxonomyTab() {
         <ConfirmDeleteModal
           title="ფაკულტეტის წაშლა"
           name={modal.item.name}
-          detail={`${subjectsOf(modal.item.id).length} კურსი`}
+          detail={`${modal.item.subjectsCount} კურსი`}
           warning="ფაკულტეტი სამუდამოდ წაიშლება."
           busy={busy}
           error={error}
@@ -243,7 +196,7 @@ export default function TaxonomyTab() {
         <ConfirmDeleteModal
           title="კურსის წაშლა"
           name={modal.item.name}
-          detail={faculties.find((faculty) => faculty.id === modal.item.facultyId)?.name}
+          detail={modal.item.facultyName}
           warning="კურსი სამუდამოდ წაიშლება."
           busy={busy}
           error={error}

@@ -4,6 +4,7 @@ import type { UserRole } from '../../api/user.ts'
 import { ROLE_LABELS } from '../../auth/roles.ts'
 import Modal from '../ui/Modal.tsx'
 import ModalTarget from '../ui/ModalTarget.tsx'
+import { userName } from './userName.ts'
 
 const ROLES: { role: UserRole; description: string }[] = [
   { role: 'USER', description: 'ძებნა, ატვირთვა, შეფასება და ჩამოტვირთვა' },
@@ -24,7 +25,7 @@ export default function RoleModal({ user, busy, error, onSave, onClose }: RoleMo
 
   return (
     <Modal title="როლის შეცვლა" icon="shield_person" action="შენახვა" busy={busy} error={error} onSubmit={() => onSave(role)} onClose={onClose}>
-      <ModalTarget title={user.email} detail={`ახლანდელი როლი: ${ROLE_LABELS[user.role]}`} />
+      <ModalTarget title={userName(user)} detail={`${user.email}, ახლანდელი როლი: ${ROLE_LABELS[user.role]}`} />
       <fieldset className="grid gap-2.5">
         <legend className="sr-only">როლი</legend>
         {ROLES.map((option) => (

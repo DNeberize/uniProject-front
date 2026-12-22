@@ -8,6 +8,7 @@ export interface Faculty {
 export interface Subject {
   id: number
   name: string
+  facultyId: number
   facultyName: string
 }
 
@@ -18,7 +19,8 @@ export interface Tag {
 
 export const getFaculties = (init?: RequestInit) => apiFetch<Faculty[]>('/faculties', init)
 
-export const getFacultySubjects = (facultyId: number) => apiFetch<Subject[]>(`/faculties/${facultyId}/subjects`)
+export const getFacultySubjects = (facultyId: number, init?: RequestInit) =>
+  apiFetch<Subject[]>(`/faculties/${facultyId}/subjects`, init)
 
 export const getSubjects = (init?: RequestInit) => apiFetch<Subject[]>('/subjects', init)
 
